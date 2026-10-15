@@ -1,0 +1,10 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "$section": {
+      ".read": "auth != null && auth.token.email_verified === true && ['caioac2006@gmail.com','clarifloralmeida@gmail.com','cac@cin.ufpe.br'].indexOf(auth.token.email) !== -1",
+      ".write": "auth != null && auth.token.email_verified === true && ['caioac2006@gmail.com','clarifloralmeida@gmail.com','cac@cin.ufpe.br'].indexOf(auth.token.email) !== -1"
+    }
+  }
+}

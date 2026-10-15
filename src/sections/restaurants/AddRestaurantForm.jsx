@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ref, push } from 'firebase/database';
 import { db } from '../../firebase/firebase';
 import { useApp } from '../../context/AppContext';
@@ -7,6 +7,7 @@ import { StarSelector } from '../../components/StarSelector';
 import ImageDropzone from '../../components/ImageDropzone';
 import { PERSON_LABELS, personFromEmail, friendlyDbError } from '../../utils/utils';
 import { linkRestaurantToActiveTravel } from '../travels/TravelActions';
+import { sortedCategories } from '../../utils/categories';
 
 export default function AddRestaurantForm({ tagsData }) {
   const { user, pendingTravelRestaurant, setPendingTravelRestaurant, setActiveSection, setReopenTravelKey } = useApp();
@@ -23,6 +24,7 @@ export default function AddRestaurantForm({ tagsData }) {
   const [selectedTags, setSelectedTags] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const categories = useMemo(() => sortedCategories(tagsData), [tagsData]);
 
   function toggleTag(k) {
     setSelectedTags((prev) => (prev.includes(k) ? prev.filter((t) => t !== k) : [...prev, k]));
@@ -87,17 +89,17 @@ export default function AddRestaurantForm({ tagsData }) {
       <div style={{ marginTop: 10 }}>
         <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6, fontWeight: 600 }}>CATEGORIAS</div>
         <div className="editor-tags-wrap">
-          {Object.keys(tagsData).length === 0 ? (
+          {categories.length === 0 ? (
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Sem categorias ainda — crie uma abaixo ↓</span>
           ) : (
-            Object.entries(tagsData).map(([k, t]) => (
+            categories.map((c) => (
               <button
-                key={k}
+                key={c.id}
                 type="button"
-                className={`editor-tag-chip${selectedTags.includes(k) ? ' selected' : ''}`}
-                onClick={() => toggleTag(k)}
+                className={`editor-tag-chip${selectedTags.includes(c.id) ? ' selected' : ''}`}
+                onClick={() => toggleTag(c.id)}
               >
-                {t.name}
+                {c.name}
               </button>
             ))
           )}

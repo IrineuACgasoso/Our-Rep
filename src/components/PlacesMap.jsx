@@ -52,8 +52,18 @@ export default function PlacesMap({ visible, entries, tagsData = {}, cityHint = 
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 19,
     }).addTo(mapRef.current);
-    setTimeout(() => mapRef.current?.invalidateSize(), 100);
+    const t = setTimeout(() => mapRef.current?.invalidateSize(), 100);
+    return () => clearTimeout(t);
   }, [visible]);
+
+  // Libera o mapa (listeners, tiles, marcadores) quando o componente desmonta. Sem isso, cada
+  // abertura/fechamento do mapa de uma viagem deixava uma instância do Leaflet viva na memória.
+  useEffect(() => () => {
+    markersRef.current.forEach((m) => m.remove());
+    markersRef.current = [];
+    mapRef.current?.remove();
+    mapRef.current = null;
+  }, []);
 
   // Atualiza marcadores sempre que a lista filtrada mudar, com o mapa visível.
   useEffect(() => {
@@ -108,7 +118,7 @@ export default function PlacesMap({ visible, entries, tagsData = {}, cityHint = 
         mapRef.current?.fitBounds(group.getBounds().pad(0.2), { maxZoom: 15 });
       } else {
         // Sem marcador nenhum: cai pra localização do usuário, ou Recife como último recurso.
-        navigator.geolocation.getCurrentPosition(
+        navigator.geolocation?.getCurrentPosition(
           (pos) => mapRef.current?.setView([pos.coords.latitude, pos.coords.longitude], 14),
           () => mapRef.current?.setView([-8.0476, -34.877], 13)
         );

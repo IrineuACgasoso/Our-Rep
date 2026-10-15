@@ -6,7 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import ImageDropzone from '../../components/ImageDropzone';
 import SafeImage from '../../components/SafeImage';
 
-export default function GiftCard({ giftKey, gift, activeTab }) {
+export default function GiftCard({ giftKey, gift, activeTab, categoryName }) {
   const showToast = useToast();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(gift.title || '');
@@ -55,6 +55,7 @@ export default function GiftCard({ giftKey, gift, activeTab }) {
         <div className="gift-info">
           <div className="gift-title">{gift.title}</div>
           {gift.url && <div className="gift-domain">{domain(gift.url)}</div>}
+          {categoryName && <span className="gift-cat-tag">{categoryName}</span>}
         </div>
       </div>
 

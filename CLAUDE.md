@@ -118,3 +118,15 @@ src/
   hooks) sobem dois níveis: `../../firebase/firebase`, `../../context/AppContext`.
 - Dentro de `src/sections/travels/panels/`, sobem três níveis: `../../../firebase/firebase`.
 - `context/` e `components/` ficam direto em `src/` (um nível), não dentro de `sections/`.
+
+## Categorias (restaurantes e presentes)
+
+- **UI compartilhada:** `components/CategoryBar.jsx` (linha com scroll lateral, "Todos" fixo à esquerda,
+  navegação por ←/→/Home/End via `hooks/useRovingArrowKeys.js`) e `components/NewCategoryControl.jsx`
+  (criação com validação). `utils/categories.js` concentra ordenação alfabética pt-BR e validação de nome.
+- **Restaurantes:** `restTags/{id}` global; cada restaurante guarda `tags: [ids]`; filtro de seleção única.
+- **Presentes:** categorias por pessoa em `giftCats/{mine|hers}/{id}`; cada presente tem no máximo uma,
+  em `gifts/{tab}/{key}/categoryId`; filtro de seleção múltipla (união). O "+" de cada categoria abre
+  `GiftCategoryPicker` (`<dialog>`); o salvamento é um único `update()` multi-path (atômico) calculado
+  em `giftCategoryOps.js`.
+- `database.rules.json` é um **ponto de partida**: confira contra as regras reais do Console antes de publicar.

@@ -155,6 +155,8 @@ export function AppProvider({ children }) {
   // ── Dados em tempo real (Realtime Database) ──
   const [status, setStatus] = useState('connecting'); // connecting | connected | error | permission-denied
   const [giftsData, setGiftsData] = useState({ mine: {}, hers: {} });
+  // Categorias de presentes são separadas por pessoa: giftCats/{mine|hers}/{id}.
+  const [giftCatsData, setGiftCatsData] = useState({ mine: {}, hers: {} });
   const [restaurantsData, setRestaurantsData] = useState({});
   const [tagsData, setTagsData] = useState({});
   const [travelsData, setTravelsData] = useState({});
@@ -185,6 +187,13 @@ export function AppProvider({ children }) {
             setGiftsData((prev) => ({ ...prev, [tab]: snap.val() || {} }));
             setStatus('connected');
           },
+          handleDbError
+        )
+      );
+      unsubs.push(
+        onValue(
+          ref(db, `giftCats/${tab}`),
+          (snap) => setGiftCatsData((prev) => ({ ...prev, [tab]: snap.val() || {} })),
           handleDbError
         )
       );
@@ -231,6 +240,7 @@ export function AppProvider({ children }) {
     // dados
     status,
     giftsData,
+    giftCatsData,
     restaurantsData,
     tagsData,
     travelsData,

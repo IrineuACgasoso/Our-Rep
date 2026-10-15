@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ref, update, remove } from 'firebase/database';
 import { db } from '../../firebase/firebase';
 import { useApp } from '../../context/AppContext';
@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import { StarSelector, DualStarsDisplay } from '../../components/StarSelector';
 import ImageDropzone from '../../components/ImageDropzone';
 import { PERSON_LABELS, personFromEmail, friendlyDbError, safeExternalUrl } from '../../utils/utils';
+import { sortedCategories, compareNames } from '../../utils/categories';
 
 export default function RestaurantCard({ restKey, rest, tagsData }) {
   const { user } = useApp();
@@ -20,6 +21,7 @@ export default function RestaurantCard({ restKey, rest, tagsData }) {
   const [note, setNote] = useState(rest.note || '');
   const [photo, setPhoto] = useState(rest.photo || '');
   const [selectedTags, setSelectedTags] = useState(rest.tags || []);
+  const categories = useMemo(() => sortedCategories(tagsData), [tagsData]);
 
   function openEditor(mode) {
     if (editorMode === mode) { setEditorMode(null); return; }
@@ -73,7 +75,7 @@ export default function RestaurantCard({ restKey, rest, tagsData }) {
     }
   }
 
-  const tagsHtml = (rest.tags || []).map((tk) => tagsData[tk]?.name).filter(Boolean);
+  const tagsHtml = (rest.tags || []).map((tk) => tagsData[tk]?.name).filter(Boolean).sort(compareNames);
 
   return (
     <div className="rest-card">
@@ -135,12 +137,12 @@ export default function RestaurantCard({ restKey, rest, tagsData }) {
           )}
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6, marginTop: 10, fontWeight: 600 }}>CATEGORIAS</div>
           <div className="editor-tags-wrap">
-            {Object.keys(tagsData).length === 0 ? (
+            {categories.length === 0 ? (
               <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Sem categorias criadas</span>
             ) : (
-              Object.entries(tagsData).map(([k, t]) => (
-                <button key={k} type="button" className={`editor-tag-chip${selectedTags.includes(k) ? ' selected' : ''}`} onClick={() => toggleTag(k)}>
-                  {t.name}
+              categories.map((c) => (
+                <button key={c.id} type="button" className={`editor-tag-chip${selectedTags.includes(c.id) ? ' selected' : ''}`} onClick={() => toggleTag(c.id)}>
+                  {c.name}
                 </button>
               ))
             )}

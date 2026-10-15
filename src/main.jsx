@@ -14,6 +14,7 @@ import './gifts.css';
 import './restaurants.css';
 import './travels.css';
 import './recipes.css';
+import './categories.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

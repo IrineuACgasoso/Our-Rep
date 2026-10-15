@@ -4,7 +4,7 @@ import { db } from '../../firebase/firebase';
 import { useApp } from '../../context/AppContext';
 import { useToast } from '../../context/ToastContext';
 import ImageDropzone from '../../components/ImageDropzone';
-import GiftCard from './GiftCard';
+import GiftCollection from './GiftCollection';
 import { fetchOG } from './fetchOG';
 import { compressImage, getImageFileFromClipboard } from '../../utils/utils';
 
@@ -69,8 +69,6 @@ export default function GiftsSection() {
     setLoading(false);
   }
 
-  const entries = Object.entries(giftsData[activeTab] || {}).sort((a, b) => (b[1].addedAt || 0) - (a[1].addedAt || 0));
-
   return (
     <div>
       <div className="tabs-wrap">
@@ -115,17 +113,7 @@ export default function GiftsSection() {
         <div className="err-msg" style={{ display: error ? 'block' : 'none' }}>{error}</div>
       </div>
 
-      <div className="gifts-grid">
-        {entries.length === 0 ? (
-          <div className="empty-state">
-            <div className="empty-icon">{activeTab === 'mine' ? '💙' : '🩷'}</div>
-            <p>Nenhum presente ainda</p>
-            <span>Cole um link acima para começar!</span>
-          </div>
-        ) : (
-          entries.map(([key, g]) => <GiftCard key={key} giftKey={key} gift={g} activeTab={activeTab} />)
-        )}
-      </div>
+      <GiftCollection key={activeTab} tab={activeTab} />
     </div>
   );
 }
