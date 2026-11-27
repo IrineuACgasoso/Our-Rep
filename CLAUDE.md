@@ -1,132 +1,94 @@
 # CLAUDE.md
 
-Guia de arquitetura para quem (humano ou IA) for trabalhar neste repositório.
+PWA privado de um casal (Caio e Clarice) para organizar **presentes, restaurantes, viagens e receitas**.
+Login Google restrito a e-mails fixos. Interface e textos em pt-BR.
 
-## Visão geral
+**Stack:** React 19 + Vite 6 (JS/JSX, sem TypeScript) · Firebase 10 (Auth Google + Realtime Database,
+sem backend próprio) · Leaflet + OpenStreetMap · deploy estático na Vercel · Vitest + jsdom.
 
-App PWA privado para um casal, com login restrito por e-mail (Google), usado para
-organizar presentes, restaurantes, viagens e receitas em conjunto.
+## Comandos
 
-Este projeto foi migrado de HTML/CSS/JS puro (sem build) para **React 19 + Vite**.
-O CSS original foi mantido praticamente intacto (mesmas classes, mesmas variáveis) —
-a migração trocou a forma como o DOM é gerado (de manipulação manual/`innerHTML` para
-JSX declarativo), não o visual.
-
-- **Hosting:** Vercel, agora como build estático gerado pelo Vite (`vite build` → `dist/`).
-- **Backend:** Firebase (Auth + Realtime Database), inalterado.
-  - **Auth:** Google Sign-In (redirect), restrito a e-mails fixos em `ALLOWED`.
-  - **Realtime Database:** toda a persistência de dados do app.
-- **Sem servidor próprio.** Todo "backend" é regras de segurança do Firebase +
-  chamadas diretas do client ao SDK do Firebase.
-
-## O que mudou na migração
-
-- **Config do Firebase agora vem de variáveis de ambiente** (`.env`, não commitado) em vez
-  de estar hardcoded no bundle. Veja `.env.example`.
-- **Estado global** (dados em tempo real do Firebase + sessão do usuário + navegação entre
-  seções) centralizado em `AppContext` (substitui `state.js` + os listeners soltos de `app.js`).
-- **Toasts** centralizados em `ToastContext` (substitui `showToast()` solto em `utils.js`).
-- **Lógica de UI repetida foi encapsulada em componentes reutilizáveis**, por exemplo:
-  - `ImageDropzone` — consolida ~6 handlers quase idênticos de drag/drop/paste/upload de
-    imagem que existiam espalhados em `gifts.js`, `recipes.js` e `travels.js`.
-  - `StarSelector` / `StarsDisplay` — seletor de nota (interativo) e exibição (estática),
-    usados em Restaurantes e nos itens de Viagens.
-- **Navegação entre "telas internas"** (detalhe de receita, detalhe de viagem) continua usando
-  `hooks/navstack.js`, que integra com o botão voltar do Android via `history.pushState`/
-  `popstate` — isso é estado do navegador, não do React, então foi mantido como módulo simples
-  em vez de virar um hook com estado.
-- **Sem mudança de lógica de negócio.** Regras de dados (paths do Realtime Database, validações,
-  compressão de imagem, etc.) foram portadas como estavam — só a camada de renderização mudou.
-
-## Estrutura de arquivos
-
-```
-index.html                 shell do Vite (não tem mais conteúdo estático das seções)
-vite.config.js              config do Vite (plugin React)
-package.json                 dependências e scripts (dev/build/preview/lint)
-.env.example                  template das variáveis de ambiente do Firebase
-vercel.json                    rewrite de /__/auth/* para o authDomain do Firebase (inalterado)
-public/
-  manifest.json               metadata do PWA
-  sw.js                        Service Worker (reescrito: cache dinâmico, não lista fixa de
-                                 arquivos — o build do Vite gera nomes com hash, então uma lista
-                                 hardcoded de assets quebraria a cada build)
-  (favicon*.ico/svg/png, apple-touch-icon.png, web-app-manifest-*.png — precisam ser copiados
-   para cá; não estavam no material original enviado para a migração)
-src/
-  main.jsx                    entry point, monta <App /> e registra o Service Worker
-  App.jsx                      shell da aplicação: tela de login, header, status bar, nav entre
-                                 as 4 seções — substitui a lógica de setSection()/initNavigation()
-                                 de app.js
-  base.css, gifts.css, restaurants.css, travels.css, recipes.css
-                                mesmos arquivos CSS do projeto original, sem alterações de conteúdo
-  context/
-    AppContext.jsx              estado global: auth (login/logout Google, e-mails permitidos),
-                                  dados em tempo real das 4 seções, navegação entre seções e o
-                                  estado compartilhado entre Restaurantes↔Viagens (vínculo de
-                                  restaurante a uma viagem)
-    ToastContext.jsx             toasts (substitui showToast/setStatus de utils.js)
-  components/
-    ImageDropzone.jsx            upload de imagem por clique/drag/paste, com compressão
-    StarSelector.jsx              StarSelector (interativo) + StarsDisplay (estático)
-  firebase/firebase.js            init do Firebase, export de db/auth/provider/ALLOWED
-  hooks/navstack.js                pilha de views internas p/ botão voltar do Android
-  utils/
-    utils.js                      domain(), compressImage(), helpers de clipboard, formatStars()
-    escapeHtml.js                  usado só onde ainda montamos HTML fora do React (popups do
-                                     Leaflet, que não é uma lib React)
-  sections/
-    gifts/
-      GiftSection.jsx              lista, abas (Caio/Clarice), formulário de adicionar, paste
-                                     global de imagem
-      GiftCard.jsx                  card individual: edição inline, exclusão
-      fetchOG.js                    busca de título/imagem OpenGraph de uma URL (proxy allorigins)
-    restaurants/
-      RestaurantSection.jsx         lista, busca, filtros de tag
-      AddRestaurantForm.jsx         formulário de adicionar (inclui vínculo com viagem pendente)
-      RestaurantCard.jsx            card: nota, tags, notas, edição inline, exclusão
-      RestaurantMap.jsx             mapa Leaflet com geocoding
-      TagFilters.jsx                filtros de tag + criação de novas tags
-    recipes/
-      RecipeSection.jsx             lista/busca + alterna entre lista e detalhe
-      RecipeForm.jsx                 formulário de adicionar/editar (chips de ingrediente)
-      RecipeDetail.jsx               tela de detalhe (imagem, ingredientes, modo de preparo,
-                                       editar/excluir) — substitui openRecipeDetail() de recipes.js
-    travels/
-      TravelSection.jsx              lista de destinos ⇄ detalhe, com navstack e a lógica de
-                                       reabrir automaticamente uma viagem após vincular um
-                                       restaurante a ela (reopenTravelKey)
-      DestinationsList.jsx           lista de destinos + adicionar novo
-      DestEditor.jsx                  edição inline de capa/nome do destino
-      TravelDetail.jsx                 hero, abas de categoria, painel de adicionar, lista de itens
-      TravelItemCard.jsx               card de um item (comida/atração/hospedagem/passeio/
-                                         restaurante vinculado)
-      TravelItemEditor.jsx             edição inline de um item de viagem
-      TravelActions.jsx                 ação compartilhada: vincular um restaurante recém-criado
-                                          a uma viagem pendente
-      catHelpers.js                     resolução de caminho de categoria no DB (lida com o fato
-                                          de que a chave de categoria no Realtime DB pode não bater
-                                          com a chave "canônica" em TRAVEL_CATS)
-      panels/
-        CulinariaPanel.jsx, PasseiosPanel.jsx, AtracoesPanel.jsx, HospedagemPanel.jsx
-                                         um painel de "adicionar item" por categoria de viagem
+```bash
+npm install            # dependências
+npm run dev            # dev server em http://localhost:5173 (precisa de .env, ver .env.example)
+npm test               # suíte completa (Vitest, uma vez); exige Node ≥ 22.22.2 / ≥ 24.15
+npm run test:watch     # testes em watch
+npm run lint           # ESLint (não há formatter nem typecheck configurados)
+npm run build          # build de produção → dist/
+npm run preview        # serve o build local
 ```
 
-## Convenções de import
+## Arquitetura em 1 minuto
 
-- Dentro de `src/sections/<secao>/`, imports para o "núcleo" do app (context, firebase, utils,
-  hooks) sobem dois níveis: `../../firebase/firebase`, `../../context/AppContext`.
-- Dentro de `src/sections/travels/panels/`, sobem três níveis: `../../../firebase/firebase`.
-- `context/` e `components/` ficam direto em `src/` (um nível), não dentro de `sections/`.
+- `src/context/AppContext.jsx` é o **único** lugar que lê o banco (`onValue`) e guarda auth/sessão.
+  As seções leem via `useApp()` e **escrevem direto** no Firebase (`push`/`update`/`remove`).
+- `src/sections/<aba>/` contém a UI e as regras de negócio de cada aba. `src/components/` tem a UI
+  compartilhada, `src/utils/` as funções puras e `src/hooks/` os hooks e o `navstack`.
+- As 4 seções ficam **sempre montadas**. Efeitos globais (paste, listeners) devem checar `activeSection`.
+- Imagens são comprimidas (`compressImage`) e salvas inline como data URL no RTDB.
 
-## Categorias (restaurantes e presentes)
+## Convenções
 
-- **UI compartilhada:** `components/CategoryBar.jsx` (linha com scroll lateral, "Todos" fixo à esquerda,
-  navegação por ←/→/Home/End via `hooks/useRovingArrowKeys.js`) e `components/NewCategoryControl.jsx`
-  (criação com validação). `utils/categories.js` concentra ordenação alfabética pt-BR e validação de nome.
-- **Restaurantes:** `restTags/{id}` global; cada restaurante guarda `tags: [ids]`; filtro de seleção única.
-- **Presentes:** categorias por pessoa em `giftCats/{mine|hers}/{id}`; cada presente tem no máximo uma,
-  em `gifts/{tab}/{key}/categoryId`; filtro de seleção múltipla (união). O "+" de cada categoria abre
-  `GiftCategoryPicker` (`<dialog>`); o salvamento é um único `update()` multi-path (atômico) calculado
-  em `giftCategoryOps.js`.
-- `database.rules.json` é um **ponto de partida**: confira contra as regras reais do Console antes de publicar.
+- Componentes em PascalCase `.jsx`; módulos de lógica em camelCase `.js`. Default export para
+  componentes, named export para funções/hooks.
+- Imports relativos: `src/sections/<secao>/` sobe 2 níveis (`../../firebase/firebase`);
+  `src/sections/travels/panels/` sobe 3. `context/`, `components/`, `hooks/`, `utils/` ficam em `src/`.
+- CSS global por seção (`src/<secao>.css`, importado em `main.jsx`). Reaproveite as classes existentes
+  (`field-inp`, `add-btn`, `rest-action-btn`, `editor-*`, `empty-state`...). `leaflet.css` vem antes dos CSS do app.
+- Erros: `try/catch` + `showToast(...)`; para erros do Firebase use `friendlyDbError(err, fallback)`.
+- Comentários e mensagens de UI em português. Comentários explicam o **porquê**.
+- Categorias: UI via `CategoryBar` + `NewCategoryControl`; nome validado em `utils/categories.js`
+  (≤30, único ignorando acento/caixa, ordenação pt-BR). Restaurantes: `restTags` global, filtro único.
+  Presentes: `giftCats/{mine|hers}`, uma categoria por presente, filtro múltiplo, salvamento atômico.
+- Itens de viagem: leia, edite e remova pelo caminho resolvido (`getCatItems`/`itemDbPath` em `catHelpers.js`),
+  nunca montando `cats/<key>` na mão.
+
+## Regras críticas
+
+- **Nunca** use `dangerouslySetInnerHTML`. HTML cru só nos popups do Leaflet, sempre com `escapeHtml`.
+- **Todo** link externo passa por `safeExternalUrl` e abre com `noopener,noreferrer`.
+- **Nunca** commite `.env`. Variáveis `VITE_*` são públicas: nada secreto nelas.
+- A autorização real está nas **Database Rules** (Console). `ALLOWED` no client é só UX. Mudar e-mails
+  exige alterar `ALLOWED`, as regras e `personFromEmail`.
+- Mudou o formato de um nó do banco? Mantenha compatibilidade com os dados existentes (ex.: `link` → `links`
+  em receitas) e atualize `docs/database.md`.
+- Mudou a estratégia de cache em `public/sw.js`? Incremente `CACHE`. Nunca cacheie `/__/auth/*` nem terceiros.
+- Testes nunca tocam Firebase ou rede reais (mocks, ver `docs/testing.md`).
+- Não commite: deixe o commit para o usuário e sugira a mensagem.
+
+## Princípios
+
+Código simples, legível, seguro e escalável, no padrão que já existe no projeto. Sem dependências ou
+abstrações novas sem justificativa. Valide entradas, trate erros e considere OWASP em auth, input e upload.
+Nunca invente: verifique no código e, na dúvida, marque `TODO: confirmar`. Docs curtos.
+
+## Protocolo de trabalho (toda feature/correção)
+
+1. **Entender:** ler este arquivo, `docs/organization.md` e as últimas entradas de `docs/log.md`. Consultar
+   os demais docs conforme a necessidade. Se algo for ambíguo e caro de refazer, perguntar.
+2. **Planejar:** em mudanças não triviais, apresentar um plano curto antes de codar.
+3. **Implementar** seguindo as convenções acima.
+4. **Testar:** criar/atualizar testes em `tests/` (caminho feliz, bordas, erros). Rodar `npm test`
+   (suíte completa), `npm run lint` e `npm run build`.
+5. **Corrigir** a causa raiz e rodar tudo de novo. Nunca remover, pular, enfraquecer ou adaptar teste
+   só para ficar verde. `it.fails` só para bug conhecido registrado no log.
+6. **Só entregar com tudo verde.** Se algo não puder ser validado, dizer explicitamente o quê e por quê.
+7. **Documentar:** entrada curta em `docs/log.md`; atualizar `docs/organization.md` se a estrutura mudou
+   e os outros docs afetados.
+8. **Encerrar:** resumo curto + sugestão de mensagem de commit (o usuário commita). Se estiver tudo
+   verde e documentado, pedir `/clear` (seguro, já que o contexto está no log). Se não, dizer
+   claramente que não é seguro limpar e por quê.
+
+## Documentação
+
+Sempre carregados:
+@docs/organization.md
+@docs/log.md
+
+Consultar quando necessário:
+- `docs/architecture.md`: fluxo de dados, auth, navegação e build (mudanças estruturais).
+- `docs/database.md`: paths e formatos do Realtime DB (qualquer leitura/escrita nova).
+- `docs/testing.md`: como escrever testes, mocks do Firebase e limitações do jsdom.
+- `docs/security.md`: auth, Rules, XSS, terceiros (mexeu em auth, input, links, upload).
+- `docs/environment.md`: setup, variáveis de ambiente e deploy na Vercel.
+- `docs/decisions.md`: por que as coisas são como são (antes de propor mudar uma delas).

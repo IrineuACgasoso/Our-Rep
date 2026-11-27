@@ -1,0 +1,57 @@
+# Log de sessões
+
+Entradas curtas, mais recentes no topo. Formato: o que foi feito · arquivos · decisões · pendências.
+Se passar de ~300 linhas, comprimir as entradas antigas num resumo.
+
+## 2026-11-26 | Documentação + infraestrutura de testes
+
+- Escaneamento completo do projeto. Criados `docs/` e a suíte Vitest (129 testes + 3 `it.fails` de bugs
+  conhecidos). `CLAUDE.md` reescrito (enxuto, com protocolo de trabalho). Nenhum código de produção alterado.
+- Arquivos: `CLAUDE.md`, `README.md`, `docs/*`, `tests/**`, `vitest.config.js`, `package.json`
+  (scripts `test`/`test:watch`; devDeps `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/dom`).
+- Decisões: Vitest com config separada; bugs reais documentados com `it.fails` (ver `docs/testing.md`).
+- Validado: `npm test` verde, `npm run lint` com 0 erros (2 warnings pré-existentes), `npm run build` ok.
+
+**Bugs encontrados (cobertos por `it.fails`, não corrigidos):**
+1. `hooks/navstack.js`: `popView()` chama `history.back()`, e o `popstate` resultante dá `pop()` na
+   *próxima* view e chama o `onClose` dela. Repro: abrir uma viagem → aba Receitas → abrir receita →
+   "← Voltar" faz o detalhe da viagem fechar também. Teste: `tests/unit/hooks/navstack.test.js`.
+2. `sections/recipes/RecipeForm.jsx`: o efeito de carregar a edição depende de `recipesData`. Qualquer
+   mudança em qualquer receita (ex.: a outra pessoa salva algo) apaga o rascunho em edição.
+   Teste: `tests/components/RecipeForm.test.jsx`.
+3. `sections/gifts/fetchOG.js`: `og:image` protocol-relative (`//cdn...`) vira `https://site//cdn...`.
+   Teste: `tests/unit/sections/fetchOG.test.js`.
+
+**Riscos / dívida técnica (não corrigidos):**
+- Código morto: `restaurants/RestaurantMap.jsx` (substituído por `PlacesMap`) e `travels/panels/AtracoesPanel.jsx`
+  (gravaria em `cats/atracoes`, que não é exibido).
+- Painéis de viagem e `linkRestaurantToActiveTravel` gravam na chave canônica (`cats/culinaria`...), mas a
+  leitura resolve chaves legadas por label. Num destino com chave legada, o 1º item novo cria
+  `cats/<canônica>` sem `label`, e `getCatItems` passa a ignorar os itens legados. TODO: confirmar se há dados legados.
+- E-mails permitidos duplicados em 3 lugares (`ALLOWED`, regras, `personFromEmail`).
+- Regras sem `.validate` (formato/tamanho livres); `database.rules.json` pode divergir do Console.
+- Imagens base64 inline + listeners no nó inteiro (`restaurants`, `travels`, `recipes`): cada mudança
+  rebaixa todas as imagens. O custo cresce com o volume de dados.
+- `PlacesMap`: espera de 300 ms entre buscas no Nominatim (a política de uso pede ≤ 1 req/s);
+  `coordsCache` nunca invalida (editar link/nome não move o marcador até recarregar).
+- Links de restaurante/itens sem `https://` (ex.: `maps.app.goo.gl/x`) são resolvidos por
+  `safeExternalUrl` relativos à origem do app → abrem uma URL quebrada do próprio app. Link inseguro
+  vira `window.open('')` (aba em branco).
+- `ImageDropzone`: falha do `compressImage` (ex.: formato que o navegador não decodifica) vira promise
+  rejeitada sem tratamento e sem feedback ao usuário.
+- Tratamento de erro inconsistente: vários pontos usam "Erro ao salvar." em vez de `friendlyDbError`.
+- Lint: 2 warnings `exhaustive-deps` em `GiftCollection.jsx` (memos recalculados a cada render).
+- `npm audit`: 13 vulnerabilidades pré-existentes (Firebase 10 → `undici`; Vite ≤ 6.4.3, afetando o dev server).
+- `ourep.zip` commitado na raiz (snapshot antigo do código, sem `.env`): lixo no repo.
+- Sem CI. Sem testes para mapas, `ImageDropzone`, `<dialog>`, formulários de restaurante/viagem, SW e Rules.
+
+**Pendências / próximos passos:** corrigir os 3 bugs (trocar `it.fails` → `it`); decidir sobre o código
+morto e o `ourep.zip`; confirmar as regras do Console e os dados legados de viagem.
+
+## Antes de 2026-11-26 | Resumo do histórico (git)
+
+- App começou como HTML/CSS/JS puro (presentes → restaurantes com mapa/tags → viagens → receitas),
+  com integração do botão voltar do Android e ajustes para iPhone/PWA.
+- `28c97ce`: reescrita em React 19 + Vite. `e5689c2`: corrigida race condition de COOP no login.
+- `d2e62ea`/`d0774f0`: melhorias em restaurantes e viagens, mapa reutilizável (`PlacesMap`).
+- `77b83e8`: categorias de presentes por pessoa (`giftCats`, `GiftCategoryPicker`, update atômico).

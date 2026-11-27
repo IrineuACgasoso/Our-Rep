@@ -36,6 +36,15 @@ App React (Vite) para presentes, restaurantes, viagens e receitas, com Firebase
 4. **Login**: só e-mails na lista `ALLOWED` (em `src/firebase/firebase.js`) conseguem
    entrar. Ajuste essa lista para os e-mails do seu caso de uso.
 
+## Testes e lint
+
+```bash
+npm test           # Vitest (exige Node >= 22.22.2 ou >= 24.15)
+npm run lint
+```
+
+Detalhes em `docs/testing.md`. A documentação técnica completa está em `docs/`.
+
 ## Build de produção
 
 ```bash

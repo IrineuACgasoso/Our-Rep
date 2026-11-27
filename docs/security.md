@@ -1,0 +1,53 @@
+# Segurança
+
+App privado para 2 pessoas, sem backend próprio: **toda a autorização real está nas Firebase
+Realtime Database Rules**. O que roda no client é só UX.
+
+## Camadas
+
+| Camada | Onde | Garante |
+|---|---|---|
+| Lista `ALLOWED` | `src/firebase/firebase.js` | UX: desloga e-mails de fora. **Não é segurança** (bundle é público). |
+| E-mail verificado | `AppContext` + `VerifyEmailScreen` | UX: só assina listeners se `emailVerified`. |
+| Database Rules | `database.rules.json` → **Console** | Raiz negada; cada nó de 1º nível exige `auth`, `email_verified === true` e e-mail na lista. |
+
+- `database.rules.json` é um **ponto de partida**. TODO: confirmar se está idêntico às regras publicadas no Console.
+- As regras não têm `.validate`: qualquer usuário autorizado pode gravar qualquer formato/tamanho.
+- Mudar a lista de e-mails exige alterar **3 lugares**: `ALLOWED`, regras (Console) e `personFromEmail`.
+
+## Segredos
+
+- Config do Firebase via `VITE_FIREBASE_*` (`.env`, no `.gitignore`). Não são segredos (vão para o
+  bundle); a proteção é das Rules. Mesmo assim, não commitar `.env`.
+- Nunca colocar chaves privadas/Admin SDK em variáveis `VITE_*`: tudo com esse prefixo é público.
+
+## XSS e links
+
+- JSX escapa tudo por padrão. **Não usar `dangerouslySetInnerHTML`.**
+- Único HTML cru: popups do Leaflet em `PlacesMap.jsx`. Todo dado de usuário passa por `escapeHtml`
+  (que não escapa `'`, então atributos devem usar aspas duplas).
+- Todo link aberto/renderizado passa por `safeExternalUrl` (só `http:`/`https:`), com
+  `window.open(url, '_blank', 'noopener,noreferrer')` ou `rel="noopener noreferrer"`.
+- Imagens: `data:` URIs só como `src` de `<img>` (não executa script).
+
+## Serviços de terceiros (dados enviados)
+
+| Serviço | Dado enviado | Arquivo |
+|---|---|---|
+| api.allorigins.win | URL do presente | `sections/gifts/fetchOG.js` |
+| nominatim.openstreetmap.org | nome do lugar + cidade | `components/PlacesMap.jsx` |
+| tile.openstreetmap.org | região do mapa visualizada | `components/PlacesMap.jsx` |
+| Google Fonts | IP/UA | `index.html` |
+
+O conteúdo vindo do allorigins é tratado como não confiável: é parseado com `DOMParser`, sem executar,
+e só `title`/`og:image` são extraídos.
+
+## Service Worker
+
+Cacheia só GETs same-origin e nunca `/__/auth/*`. Ao mudar a estratégia, não cachear respostas de
+auth nem de terceiros.
+
+## Headers
+
+`Cross-Origin-Opener-Policy: same-origin-allow-popups` (necessário para o popup do Google Sign-In).
+Não há CSP configurada.
