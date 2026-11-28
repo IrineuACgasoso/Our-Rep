@@ -1,5 +1,6 @@
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import CollapsibleAdd from '../../components/CollapsibleAdd';
 import AddRestaurantForm from './AddRestaurantForm';
 import TagFilters from './TagFilters';
 import RestaurantCard from './RestaurantCard';
@@ -17,6 +18,12 @@ export default function RestaurantsSection() {
   // realmente abre o mapa — depois disso ele fica montado (visible=false só esconde via CSS)
   // pra não perder o estado do mapa ao trocar de aba.
   const [mapEverOpened, setMapEverOpened] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+
+  // Vindo de uma viagem ("adicionar restaurante"), o formulário já abre: é o próximo passo do fluxo.
+  useEffect(() => {
+    if (pendingTravelRestaurant) setFormOpen(true);
+  }, [pendingTravelRestaurant]);
 
   const entries = useMemo(() => {
     let list = Object.entries(restaurantsData).sort((a, b) =>
@@ -50,7 +57,9 @@ export default function RestaurantsSection() {
         </div>
       )}
 
-      <AddRestaurantForm tagsData={tagsData} />
+      <CollapsibleAdd open={formOpen} onToggle={() => setFormOpen((v) => !v)} label="Adicionar restaurante">
+        <AddRestaurantForm tagsData={tagsData} onAdded={() => setFormOpen(false)} />
+      </CollapsibleAdd>
 
       <div className="rest-toolbar">
         <div className="rest-toolbar-top">
@@ -77,10 +86,10 @@ export default function RestaurantsSection() {
 
       <div className="rest-list">
         {entries.length === 0 ? (
-          <div className="empty-state">
+          <div className="empty-state" style={{ gridColumn: '1/-1' }}>
             <div className="empty-icon">🍽️</div>
             <p>{search || tagFilter ? 'Nenhum resultado' : 'Nenhum restaurante ainda'}</p>
-            <span>{search || tagFilter ? 'Tente outra busca ou categoria' : 'Adicione um restaurante acima!'}</span>
+            <span>{search || tagFilter ? 'Tente outra busca ou categoria' : 'Toque em “Adicionar restaurante” para começar!'}</span>
           </div>
         ) : (
           entries.map(([key, r]) => <RestaurantCard key={key} restKey={key} rest={r} tagsData={tagsData} />)

@@ -1,9 +1,25 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { escapeHtml } from '../utils/escapeHtml';
 import { safeExternalUrl } from '../utils/utils';
 
 const coordsCache = {};
+
+// Status do marcador. Itens de viagem (hospedagem, passeios) não têm `visited`: viram "place".
+const PIN_KINDS = {
+  visited: { color: '#4caf82', label: 'Já fomos' },
+  want: { color: '#f0a830', label: 'Queremos ir' },
+  place: { color: '#38b2d8', label: 'Lugares' },
+};
+
+// Default estável: um `{}` literal no parâmetro seria um objeto novo a cada render, e o efeito dos
+// marcadores (que depende de tagsData e atualiza a legenda) rodaria em loop.
+const NO_TAGS = {};
+
+function pinKind(r) {
+  if (r.visited === undefined) return 'place';
+  return r.visited ? 'visited' : 'want';
+}
 
 async function geocodePlace(key, r, cityHint) {
   if (coordsCache[key]) return coordsCache[key];
@@ -39,10 +55,12 @@ async function geocodePlace(key, r, cityHint) {
  * `cityHint` é usado como cidade de apoio na busca por nome quando o item não tem link do Maps
  * com coordenadas embutidas (`@lat,lng`); "Recife" é a cidade padrão do casal.
  */
-export default function PlacesMap({ visible, entries, tagsData = {}, cityHint = 'Recife' }) {
+export default function PlacesMap({ visible, entries, tagsData = NO_TAGS, cityHint = 'Recife' }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markersRef = useRef([]);
+  // { loading, done, total, counts: {visited, want, place}, missing } para a legenda.
+  const [status, setStatus] = useState(null);
 
   // Inicializa o mapa uma única vez, na primeira vez que fica visível.
   useEffect(() => {
@@ -73,21 +91,32 @@ export default function PlacesMap({ visible, entries, tagsData = {}, cityHint = 
     (async () => {
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
+      const counts = { visited: 0, want: 0, place: 0 };
+      let missing = 0;
+      let done = 0;
+      setStatus({ loading: true, done, total: entries.length, counts, missing });
 
       for (const [key, r] of entries) {
         const coords = await geocodePlace(key, r, cityHint);
         if (cancelled) return;
+        done += 1;
         if (!coords) {
+          missing += 1;
           console.warn(`Item invisível no mapa (sem coordenadas): "${r.name}".`);
+          setStatus({ loading: true, done, total: entries.length, counts: { ...counts }, missing });
           continue;
         }
-        const color = r.visited ? '#2196F3' : '#F44336';
+        const kind = pinKind(r);
+        counts[kind] += 1;
+        setStatus({ loading: true, done, total: entries.length, counts: { ...counts }, missing });
+        // `color` vem de PIN_KINDS (constante), nunca de dado do usuário.
+        const { color } = PIN_KINDS[kind];
         const icon = L.divIcon({
           className: '',
-          html: `<div style="background:${color};width:14px;height:14px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)"></div>`,
-          iconSize: [14, 14],
-          iconAnchor: [7, 7],
-          popupAnchor: [0, -7],
+          html: `<div class="map-pin" style="--pin:${color}"></div>`,
+          iconSize: [22, 22],
+          iconAnchor: [11, 27],
+          popupAnchor: [0, -26],
         });
         // r.name e r.note passam por escapeHtml; tagNames também precisa, pois vem de nomes de
         // categoria cadastrados pelo usuário e é injetado como HTML cru no popup do Leaflet.
@@ -111,6 +140,7 @@ export default function PlacesMap({ visible, entries, tagsData = {}, cityHint = 
       }
 
       if (cancelled) return;
+      setStatus({ loading: false, done, total: entries.length, counts, missing });
       if (markersRef.current.length) {
         // Ajusta a câmera aos marcadores reais (funciona pra qualquer cidade/país, sem depender
         // da localização física de quem está com o navegador aberto).
@@ -129,5 +159,35 @@ export default function PlacesMap({ visible, entries, tagsData = {}, cityHint = 
     return () => { cancelled = true; };
   }, [visible, entries, tagsData, cityHint]);
 
-  return <div ref={containerRef} className={`rest-map${visible ? ' visible' : ''}`} />;
+  const legendKinds = status ? Object.keys(PIN_KINDS).filter((k) => status.counts[k] > 0) : [];
+
+  return (
+    <div className={`rest-map${visible ? ' visible' : ''}`}>
+      <div ref={containerRef} className="rest-map-canvas" />
+      {status && (
+        <div className="rest-map-legend" aria-live="polite">
+          {status.loading ? (
+            <span className="rest-map-legend-item">
+              <span className="spinner rest-map-spinner" /> Localizando {status.done}/{status.total}…
+            </span>
+          ) : (
+            <>
+              {legendKinds.map((k) => (
+                <span key={k} className="rest-map-legend-item">
+                  <span className="rest-map-dot" style={{ background: PIN_KINDS[k].color }} />
+                  {PIN_KINDS[k].label} ({status.counts[k]})
+                </span>
+              ))}
+              {legendKinds.length === 0 && <span className="rest-map-legend-item">Nenhum lugar no mapa</span>}
+            </>
+          )}
+          {status.missing > 0 && (
+            <span className="rest-map-legend-item muted" title="Sem link do Maps com coordenadas e não encontrado pelo nome">
+              {status.missing} sem localização
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }

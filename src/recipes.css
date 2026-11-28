@@ -27,6 +27,8 @@
 .recipe-detail-actions { display:flex; gap:8px; margin-top:18px; flex-wrap:wrap; }
 
 @media(max-width:480px){
+  .recipes-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:1rem;}
+  .recipe-img,.recipe-img-placeholder{height:130px;}
   .recipe-detail-view{padding:1rem;}
   .recipe-detail-img,.recipe-detail-placeholder{width:100%;height:200px;}
   .recipe-detail-ings{columns:1;}

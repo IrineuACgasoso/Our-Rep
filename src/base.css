@@ -86,6 +86,27 @@ textarea.field-inp { resize:vertical; padding-top:10px; }
 .add-btn:hover { filter:brightness(1.15); transform:translateY(-1px); }
 .add-btn:disabled { opacity:.45; cursor:not-allowed; transform:none; filter:none; }
 .name-row { display:flex; gap:8px; margin-top:10px; }
+/* Botão que abre/fecha o formulário de cadastro (CollapsibleAdd) */
+.add-toggle-row { margin:1rem 1.5rem 0; }
+.add-toggle { width:100%; padding:12px 16px; border-radius:14px; border:1.5px dashed var(--acc); background:var(--acc-pale); color:var(--acc-dark); font-family:'Nunito',sans-serif; font-size:14px; font-weight:700; cursor:pointer; transition:all .2s; }
+.add-toggle:hover { filter:brightness(1.15); }
+.add-toggle:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+.add-toggle.open { border-style:solid; border-color:var(--border2); background:transparent; color:var(--text-muted); font-size:13px; }
+.add-toggle-row + [id] > .add-section { margin-top:.6rem; }
+
+/* Campo com rótulo acima (formulários de cadastro) */
+.form-field { display:flex; flex-direction:column; gap:6px; margin-top:12px; min-width:0; }
+.form-field .field-inp { flex:none; width:100%; }
+.form-label { font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; }
+.form-hint { font-size:11px; color:var(--text-muted); }
+
+/* Escolha entre duas opções (ex.: "Queremos ir" / "Já fomos") */
+.seg-toggle { display:inline-flex; align-self:flex-start; gap:2px; padding:3px; border-radius:50px; background:var(--bg); border:1px solid var(--border2); }
+.seg-toggle button { padding:7px 16px; border-radius:50px; border:none; background:transparent; color:var(--text-muted); font-family:'Nunito',sans-serif; font-size:12px; font-weight:700; cursor:pointer; transition:all .2s; white-space:nowrap; }
+.seg-toggle button:hover:not([aria-pressed="true"]) { color:var(--acc-dark); }
+.seg-toggle button[aria-pressed="true"] { background:var(--acc); color:#fff; box-shadow:0 2px 10px var(--acc-glow); }
+.seg-toggle button:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+
 .err-msg { color:#f09080; font-size:12px; margin-top:8px; padding:8px 12px; background:#2a1510; border-radius:8px; border-left:3px solid #d05040; }
 
 .empty-state { text-align:center; padding:4rem 1.5rem; }
@@ -119,6 +140,7 @@ textarea.field-inp { resize:vertical; padding-top:10px; }
 
 @media(max-width:480px){
   .add-section{margin:1rem;padding:1.2rem;}
+  .add-toggle-row{margin:1rem 1rem 0;}
   .main-nav-btn{font-size:11px;}
   .main-nav-btn .nav-icon{font-size:18px;}
 }

@@ -29,12 +29,13 @@ Omitidos: `node_modules/`, `dist/` (gerados). ⭐ = ponto de entrada.
 │   │   └── ToastContext.jsx    useToast() → toast único com timeout de 2,5 s
 │   ├── components/             UI reutilizável entre seções
 │   │   ├── CategoryBar.jsx     barra de categorias com scroll e "Todos" (restaurantes e presentes)
+│   │   ├── CollapsibleAdd.jsx  botão "＋ Adicionar ..." que mostra/esconde o formulário (fica montado)
 │   │   ├── NewCategoryControl.jsx  botão + campo de nova categoria, com validação
 │   │   ├── ImageDropzone.jsx   imagem por clique/drag/paste, comprime para base64
 │   │   ├── SafeImage.jsx       <img> com placeholder quando falha
 │   │   ├── StarSelector.jsx    StarSelector (0–5, passo 0,5), StarsDisplay, DualStarsDisplay
 │   │   ├── ChipInput.jsx       input + chips removíveis (ingredientes, links)
-│   │   └── PlacesMap.jsx       mapa Leaflet genérico + geocoding (Nominatim); carregado via lazy()
+│   │   └── PlacesMap.jsx       mapa Leaflet genérico + geocoding (Nominatim), pinos por status e legenda; lazy()
 │   ├── hooks/
 │   │   ├── navstack.js         pilha de views internas ↔ botão voltar do Android (history API)
 │   │   ├── useCategoryFilter.js  filtro por categorias (único/múltiplo, descarta ids inválidos)

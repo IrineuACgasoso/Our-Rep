@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { ref, push } from 'firebase/database';
 import { db } from '../../firebase/firebase';
 import { useApp } from '../../context/AppContext';
@@ -9,7 +9,7 @@ import { PERSON_LABELS, personFromEmail, friendlyDbError } from '../../utils/uti
 import { linkRestaurantToActiveTravel } from '../travels/TravelActions';
 import { sortedCategories } from '../../utils/categories';
 
-export default function AddRestaurantForm({ tagsData }) {
+export default function AddRestaurantForm({ tagsData, onAdded }) {
   const { user, pendingTravelRestaurant, setPendingTravelRestaurant, setActiveSection, setReopenTravelKey } = useApp();
   const showToast = useToast();
   const person = personFromEmail(user?.email);
@@ -25,6 +25,7 @@ export default function AddRestaurantForm({ tagsData }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const categories = useMemo(() => sortedCategories(tagsData), [tagsData]);
+  const statusLabelId = useId();
 
   function toggleTag(k) {
     setSelectedTags((prev) => (prev.includes(k) ? prev.filter((t) => t !== k) : [...prev, k]));
@@ -59,6 +60,7 @@ export default function AddRestaurantForm({ tagsData }) {
       setNote('');
       setPhoto('');
       setSelectedTags([]);
+      onAdded?.();
       if (!pendingTravelRestaurant) showToast('Restaurante adicionado! 🍽️');
     } catch (err) {
       setError(friendlyDbError(err, 'Erro ao salvar.'));
@@ -67,36 +69,33 @@ export default function AddRestaurantForm({ tagsData }) {
   }
 
   return (
-    <div className="add-section" style={{ marginTop: '1.5rem' }}>
-      <h3>🍽️ Adicionar Restaurante</h3>
-      <div className="input-row" style={{ marginBottom: 10 }}>
-        <input className="field-inp" type="text" placeholder="Nome do restaurante *" value={name}
-          onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAdd()} />
+    <div className="add-section rest-form">
+      <h3>🍽️ Novo restaurante</h3>
+      <div className="rest-form-grid">
+        <label className="form-field">
+          <span className="form-label">Nome *</span>
+          <input className="field-inp" type="text" placeholder="Nome do restaurante" value={name}
+            onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAdd()} />
+        </label>
+        <label className="form-field">
+          <span className="form-label">Link do Google Maps</span>
+          <input className="field-inp" type="url" placeholder="https://maps.app.goo.gl/… (opcional)" value={link}
+            onChange={(e) => setLink(e.target.value)} />
+        </label>
       </div>
-      <div className="input-row">
-        <input className="field-inp" type="url" placeholder="Link do Google Maps (opcional)" value={link}
-          onChange={(e) => setLink(e.target.value)} />
-      </div>
-      <div style={{ marginTop: 10 }}>
-        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6, fontWeight: 600 }}>FOTO (opcional)</div>
-        <ImageDropzone
-          value={photo}
-          onChange={setPhoto}
-          prompt="📎 Arraste, cole (Ctrl+V) ou clique para adicionar uma foto"
-          compact
-        />
-      </div>
-      <div style={{ marginTop: 10 }}>
-        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6, fontWeight: 600 }}>CATEGORIAS</div>
+
+      <div className="form-field">
+        <span className="form-label">Categorias</span>
         <div className="editor-tags-wrap">
           {categories.length === 0 ? (
-            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Sem categorias ainda — crie uma abaixo ↓</span>
+            <span className="form-hint">Sem categorias ainda. Crie uma na barra de filtros abaixo.</span>
           ) : (
             categories.map((c) => (
               <button
                 key={c.id}
                 type="button"
                 className={`editor-tag-chip${selectedTags.includes(c.id) ? ' selected' : ''}`}
+                aria-pressed={selectedTags.includes(c.id)}
                 onClick={() => toggleTag(c.id)}
               >
                 {c.name}
@@ -105,40 +104,48 @@ export default function AddRestaurantForm({ tagsData }) {
           )}
         </div>
       </div>
-      <div className="toggle-row">
-        <span className={`toggle-label-left${!visited ? ' active' : ''}`}>Ainda não</span>
-        <label className="toggle-switch">
-          <input type="checkbox" checked={visited} onChange={(e) => setVisited(e.target.checked)} />
-          <span className="toggle-track" />
-        </label>
-        <span className={`toggle-label-right${visited ? ' active' : ''}`}>Já fomos!</span>
+
+      <div className="form-field">
+        <span className="form-label" id={statusLabelId}>Status</span>
+        <div className="seg-toggle" role="group" aria-labelledby={statusLabelId}>
+          <button type="button" aria-pressed={!visited} onClick={() => setVisited(false)}>📍 Queremos ir</button>
+          <button type="button" aria-pressed={visited} onClick={() => setVisited(true)}>✅ Já fomos</button>
+        </div>
       </div>
+
       {visited && (
-        <div style={{ marginTop: 10 }}>
+        <div className="rest-form-rating">
           <StarSelector
             value={starsCaio}
             onChange={setStarsCaio}
             label={`Nota do ${PERSON_LABELS.caio}${person === 'caio' ? ' (você)' : ''}:`}
           />
-          <div style={{ marginTop: 6 }}>
-            <StarSelector
-              value={starsClarice}
-              onChange={setStarsClarice}
-              label={`Nota da ${PERSON_LABELS.clarice}${person === 'clarice' ? ' (você)' : ''}:`}
-            />
-          </div>
-          <div className="name-row" style={{ marginTop: 8 }}>
-            <textarea className="field-inp" rows={2} placeholder="Observações (prato favorito, ambiente, etc.)"
-              value={note} onChange={(e) => setNote(e.target.value)} />
-          </div>
+          <StarSelector
+            value={starsClarice}
+            onChange={setStarsClarice}
+            label={`Nota da ${PERSON_LABELS.clarice}${person === 'clarice' ? ' (você)' : ''}:`}
+          />
+          <textarea className="field-inp" rows={2} placeholder="Observações (prato favorito, ambiente, etc.)"
+            aria-label="Observações" value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
       )}
-      <div style={{ marginTop: 12 }}>
+
+      <div className="form-field">
+        <span className="form-label">Foto (opcional)</span>
+        <ImageDropzone
+          value={photo}
+          onChange={setPhoto}
+          prompt="📎 Arraste, cole (Ctrl+V) ou clique para adicionar uma foto"
+          compact
+        />
+      </div>
+
+      <div className="err-msg" style={{ display: error ? 'block' : 'none' }}>{error}</div>
+      <div className="rest-form-footer">
         <button className="add-btn" disabled={loading} onClick={handleAdd}>
-          {loading ? <div className="spinner" /> : '+ Adicionar'}
+          {loading ? <div className="spinner" /> : '+ Adicionar restaurante'}
         </button>
       </div>
-      <div className="err-msg" style={{ display: error ? 'block' : 'none' }}>{error}</div>
     </div>
   );
 }

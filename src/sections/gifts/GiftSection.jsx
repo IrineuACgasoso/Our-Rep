@@ -4,6 +4,7 @@ import { db } from '../../firebase/firebase';
 import { useApp } from '../../context/AppContext';
 import { useToast } from '../../context/ToastContext';
 import ImageDropzone from '../../components/ImageDropzone';
+import CollapsibleAdd from '../../components/CollapsibleAdd';
 import GiftCollection from './GiftCollection';
 import { fetchOG } from './fetchOG';
 import { compressImage, getImageFileFromClipboard } from '../../utils/utils';
@@ -22,13 +23,17 @@ export default function GiftsSection() {
   const [pendingImage, setPendingImage] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [formOpen, setFormOpen] = useState(false);
   // Permite colar (Ctrl+V) uma imagem em qualquer lugar da tela enquanto a aba Presentes
-  // estiver ativa, igual ao comportamento original (listener global de paste).
+  // estiver ativa, igual ao comportamento original (listener global de paste). Com o formulário
+  // fechado, a colagem também o abre: senão a imagem ficaria pendente sem a pessoa ver.
   useEffect(() => {
     if (activeSection !== 'gifts') return;
     async function onPaste(e) {
       const file = getImageFileFromClipboard(e.clipboardData);
-      if (file) setPendingImage(await compressImage(file));
+      if (!file) return;
+      setPendingImage(await compressImage(file));
+      setFormOpen(true);
     }
     document.addEventListener('paste', onPaste);
     return () => document.removeEventListener('paste', onPaste);
@@ -62,6 +67,7 @@ export default function GiftsSection() {
       setUrl('');
       setName('');
       setPendingImage('');
+      setFormOpen(false);
       showToast('Presente adicionado! 🎁');
     } catch {
       setError('Erro ao salvar.');
@@ -83,35 +89,37 @@ export default function GiftsSection() {
         ))}
       </div>
 
-      <div className="add-section">
-        <h3>Adicionar presente ({activeTab === 'mine' ? 'Caio' : 'Clarice'})</h3>
-        <div className="input-row">
-          <input
-            className="field-inp"
-            type="url"
-            placeholder="Cole o link do presente aqui..."
-            autoComplete="off"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleAddGift()}
-          />
-          <button className="add-btn" disabled={loading} onClick={handleAddGift}>
-            {loading ? <div className="spinner" /> : '+ Adicionar'}
-          </button>
+      <CollapsibleAdd open={formOpen} onToggle={() => setFormOpen((v) => !v)} label="Adicionar presente">
+        <div className="add-section">
+          <h3>Adicionar presente ({activeTab === 'mine' ? 'Caio' : 'Clarice'})</h3>
+          <div className="input-row">
+            <input
+              className="field-inp"
+              type="url"
+              placeholder="Cole o link do presente aqui..."
+              autoComplete="off"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleAddGift()}
+            />
+            <button className="add-btn" disabled={loading} onClick={handleAddGift}>
+              {loading ? <div className="spinner" /> : '+ Adicionar'}
+            </button>
+          </div>
+          <div className="name-row">
+            <input
+              className="field-inp"
+              type="text"
+              placeholder="Nome do presente (obrigatório se não tiver link)"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleAddGift()}
+            />
+          </div>
+          <ImageDropzone value={pendingImage} onChange={setPendingImage} hint="Opcional — substitui a imagem do link" />
+          <div className="err-msg" style={{ display: error ? 'block' : 'none' }}>{error}</div>
         </div>
-        <div className="name-row">
-          <input
-            className="field-inp"
-            type="text"
-            placeholder="Nome do presente (obrigatório se não tiver link)"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleAddGift()}
-          />
-        </div>
-        <ImageDropzone value={pendingImage} onChange={setPendingImage} hint="Opcional — substitui a imagem do link" />
-        <div className="err-msg" style={{ display: error ? 'block' : 'none' }}>{error}</div>
-      </div>
+      </CollapsibleAdd>
 
       <GiftCollection key={activeTab} tab={activeTab} />
     </div>

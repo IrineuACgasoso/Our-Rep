@@ -78,7 +78,8 @@ export default function RestaurantCard({ restKey, rest, tagsData }) {
   const tagsHtml = (rest.tags || []).map((tk) => tagsData[tk]?.name).filter(Boolean).sort(compareNames);
 
   return (
-    <div className="rest-card">
+    // Editando, o card ocupa a linha inteira da grade: o editor não cabe em meia coluna no celular.
+    <div className={`rest-card${editorMode ? ' editing' : ''}`}>
       <div className="rest-card-top">
         {rest.photo ? (
           <img className="rest-photo" src={rest.photo} alt="" />
@@ -98,21 +99,26 @@ export default function RestaurantCard({ restKey, rest, tagsData }) {
               {rest.visited ? '✓ Já fomos' : 'Queremos ir'}
             </span>
           </div>
-          {rest.visited && (rest.starsCaio > 0 || rest.starsClarice > 0) && (
-            <DualStarsDisplay starsCaio={rest.starsCaio} starsClarice={rest.starsClarice} />
-          )}
-          {tagsHtml.length > 0 && (
-            <div className="rest-card-tags">
-              {tagsHtml.map((t) => <span key={t} className="rest-card-tag">{t}</span>)}
-            </div>
-          )}
-          {rest.note && <div className="rest-note">"{rest.note}"</div>}
         </div>
-        <div className="rest-actions">
-          <button type="button" className="rest-action-btn" onClick={() => openEditor('note')}>📝 Nota</button>
-          <button type="button" className="rest-action-btn" onClick={() => openEditor('edit')}>✏️ Editar</button>
-          <button type="button" className="rest-action-btn danger" onClick={handleDelete}>🗑️</button>
+      </div>
+      {rest.visited && (rest.starsCaio > 0 || rest.starsClarice > 0) && (
+        <DualStarsDisplay starsCaio={rest.starsCaio} starsClarice={rest.starsClarice} />
+      )}
+      {tagsHtml.length > 0 && (
+        <div className="rest-card-tags">
+          {tagsHtml.map((t) => <span key={t} className="rest-card-tag">{t}</span>)}
         </div>
+      )}
+      {rest.note && <div className="rest-note">"{rest.note}"</div>}
+      {/* No celular os rótulos somem (CSS) e ficam só os ícones; o aria-label mantém o nome do botão. */}
+      <div className="rest-actions">
+        <button type="button" className="rest-action-btn" aria-label="Nota" title="Nota e avaliação" onClick={() => openEditor('note')}>
+          📝<span className="rest-action-label"> Nota</span>
+        </button>
+        <button type="button" className="rest-action-btn" aria-label="Editar" title="Editar" onClick={() => openEditor('edit')}>
+          ✏️<span className="rest-action-label"> Editar</span>
+        </button>
+        <button type="button" className="rest-action-btn danger" aria-label="Remover" title="Remover" onClick={handleDelete}>🗑️</button>
       </div>
 
       {editorMode && (

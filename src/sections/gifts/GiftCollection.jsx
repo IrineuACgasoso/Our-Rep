@@ -86,7 +86,7 @@ export default function GiftCollection({ tab }) {
             {allEntries.length === 0 ? (
               <>
                 <p>Nenhum presente ainda</p>
-                <span>Cole um link acima para começar!</span>
+                <span>Toque em “Adicionar presente” para começar!</span>
               </>
             ) : (
               <>

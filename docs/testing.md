@@ -19,7 +19,8 @@ tests/
     utils/              utils, categories, escapeHtml
     hooks/              navstack, useCategoryFilter
     sections/           giftCategoryOps, fetchOG, catHelpers, TravelActions
-  components/           componentes/contexto renderizados (AppContext, NewCategoryControl, RecipeForm)
+  components/           componentes/contexto renderizados (AppContext, NewCategoryControl, RecipeForm,
+                        CollapsibleAdd, GiftSection, RestaurantSection, PlacesMap)
 ```
 
 Nome: `<Modulo>.test.js` (ou `.jsx` se usar JSX). Descrições em português.
@@ -53,6 +54,8 @@ e aí troque `it.fails` por `it`. Cada caso referencia a entrada em `docs/log.md
 
 ## Fora da cobertura atual
 
-Mapas (Leaflet), `ImageDropzone`, `GiftCategoryPicker` (`<dialog>`), formulários de restaurantes/viagens
-e o Service Worker não têm testes automatizados. As Database Rules não são testadas
+`ImageDropzone`, `GiftCategoryPicker` (`<dialog>`), formulários de viagem e o Service Worker não têm
+testes automatizados. `PlacesMap` é testado com o Leaflet substituído por um stub (`vi.mock('leaflet')`):
+cobre legenda/contagem e o HTML do pino, não a renderização real do mapa. Layout/CSS (grades, colunas)
+não é verificável no jsdom. As Database Rules não são testadas
 (exigiria o Firebase Emulator).

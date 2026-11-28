@@ -2,6 +2,10 @@
 
 Formato: **decisão**: contexto/motivo. Mais recentes no topo.
 
+- **Formulários de cadastro recolhíveis, mas montados (`hidden`)** (2026-11-28): a tela fica limpa
+  e fechar sem querer não perde o rascunho. Abrem sozinhos quando há um gatilho (colar imagem em
+  Presentes, vínculo pendente com viagem em Restaurantes) e fecham após salvar com sucesso.
+
 - **Vitest com config separada (`vitest.config.js`)** (2026-11-26): é o padrão do ecossistema Vite,
   reaproveita o plugin React e não mistura opções de teste com o build de produção.
 - **Bugs conhecidos documentados com `it.fails`** (2026-11-26): mantém a asserção correta e a suíte

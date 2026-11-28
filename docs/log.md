@@ -3,6 +3,29 @@
 Entradas curtas, mais recentes no topo. Formato: o que foi feito · arquivos · decisões · pendências.
 Se passar de ~300 linhas, comprimir as entradas antigas num resumo.
 
+## 2026-11-28 | Formulários recolhíveis, grades em 2 colunas e visual do mapa
+
+- Novo `components/CollapsibleAdd.jsx`: botão "＋ Adicionar ..." que mostra/esconde o formulário. Usado em
+  Presentes e Restaurantes. Colar imagem em Presentes e o vínculo pendente com viagem abrem o formulário.
+  Salvar com sucesso fecha o formulário. Erro mantém aberto com o rascunho.
+- Presentes: a barra de categorias ocupa a linha toda e "Nova categoria" fica embaixo (CSS só em `.gift-cats`;
+  em Restaurantes não mudou).
+- Restaurantes: 2 cards por linha também no celular (antes era 1 abaixo de 600 px). Ações viraram uma linha no
+  rodapé do card (só ícones no celular). Editando, o card ocupa a linha inteira. O estado vazio agora ocupa
+  a grade toda (antes ficava em meia coluna). Cadastro com rótulos, nome e link lado a lado, status
+  "Queremos ir / Já fomos" como seletor segmentado e as notas num bloco próprio.
+- Mapa (`PlacesMap`, vale também para o mapa da viagem): tiles escurecidos via CSS `filter` (mesmo OSM),
+  pino em gota com a cor do status (verde = já fomos, âmbar = queremos ir, azul = lugar de viagem), legenda
+  com contagem, progresso "Localizando x/y" e "N sem localização". Default `tagsData` estável
+  (`NO_TAGS`): o `{}` literal com o novo estado da legenda causava loop de render.
+- Receitas: 2 por linha no celular (≤ 480 px). Em telas largas a grade continua automática.
+- Testes novos: `CollapsibleAdd`, `GiftSection`, `RestaurantSection`, `PlacesMap` (Leaflet com stub).
+- Validado: `npm test` 162/162, `npm run lint` 0 erros (os mesmos 2 warnings), `npm run build` ok.
+- Não validado: o visual num navegador/celular de verdade (o app exige login Google; o jsdom não faz layout).
+  Conferir: 2 colunas em telas bem estreitas (~320 px), o filtro escuro dos tiles e a legenda sobre o mapa.
+- Proposta, ainda não implementada: receber links pelo "Compartilhar" do celular (Web Share Target no
+  `manifest.json` + tela de triagem). Funciona no Android com o PWA instalado; no iPhone só via app Atalhos.
+
 ## 2026-11-28 | Limpeza do roteiro pendente
 
 - Apagados: `restaurants/RestaurantMap.jsx` e `travels/panels/AtracoesPanel.jsx` (código morto, sem
