@@ -3,6 +3,17 @@
 Entradas curtas, mais recentes no topo. Formato: o que foi feito · arquivos · decisões · pendências.
 Se passar de ~300 linhas, comprimir as entradas antigas num resumo.
 
+## 2026-11-28 | Limpeza do roteiro pendente
+
+- Apagados: `restaurants/RestaurantMap.jsx` e `travels/panels/AtracoesPanel.jsx` (código morto, sem
+  imports) e `ourep.zip` (snapshot antigo). Nenhum CSS ou dependência ficou órfão.
+- Banco: os donos confirmam (sem verificação minha, não tenho acesso ao Console) que as regras do Console
+  batem com `database.rules.json` e que não há destinos com chaves de categoria legadas. O fallback de
+  leitura em `catHelpers.js` foi mantido. Os TODOs em `database.md`/`security.md` foram atualizados.
+- Validado: `npm test` 139/139, `npm run lint` 0 erros (os mesmos 2 warnings), `npm run build` ok.
+- Roteiro de pendências encerrado. Os riscos restantes estão listados na entrada de 2026-11-26 (sem `.validate`,
+  imagens inline, Nominatim, links sem `https://`, `ImageDropzone`, `npm audit`, sem CI).
+
 ## 2026-11-28 | Correção dos 3 bugs conhecidos
 
 - `hooks/navstack.js`: contador `pendingProgrammaticBacks` faz o listener ignorar o `popstate` gerado

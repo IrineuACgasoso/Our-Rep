@@ -11,7 +11,8 @@ Realtime Database Rules**. O que roda no client é só UX.
 | E-mail verificado | `AppContext` + `VerifyEmailScreen` | UX: só assina listeners se `emailVerified`. |
 | Database Rules | `database.rules.json` → **Console** | Raiz negada; cada nó de 1º nível exige `auth`, `email_verified === true` e e-mail na lista. |
 
-- `database.rules.json` é um **ponto de partida**. TODO: confirmar se está idêntico às regras publicadas no Console.
+- `database.rules.json` é um **ponto de partida**. Segundo os donos (2026-11-28), está
+  idêntico às regras publicadas no Console. Mudou um? Mude o outro.
 - As regras não têm `.validate`: qualquer usuário autorizado pode gravar qualquer formato/tamanho.
 - Mudar a lista de e-mails exige alterar **3 lugares**: `ALLOWED`, regras (Console) e `personFromEmail`.
 

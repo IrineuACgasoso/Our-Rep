@@ -39,7 +39,7 @@ recipes/<id>
 | `lodging` | hospedagem | name, image, bookingUrl, link | name, image |
 | `tour` | passeios | name, note, link | name |
 | *(sem type)* | dicas | text | text |
-| `attraction` | atracoes | name, image | legado: não exibido (ver log) |
+| `attraction` | atracoes | name, image | legado: sem painel e não exibido |
 
 Sem `type`, o tipo vem da categoria (`TravelItemCard`/`effectiveType` em `TravelItemEditor`).
 
@@ -48,7 +48,8 @@ Sem `type`, o tipo vem da categoria (`TravelItemCard`/`effectiveType` em `Travel
 `catKey` canônico = `TRAVEL_CATS[].key`. Dados antigos podem ter outra chave com o mesmo `label`.
 Para **ler/editar/remover**, use `getCatItems`/`resolveCatPath`/`itemDbPath` (`catHelpers.js`).
 Os painéis de adicionar e `linkRestaurantToActiveTravel` gravam na chave canônica fixa (ver risco no log).
-TODO: confirmar se existem destinos com chaves legadas no banco real.
+Segundo os donos (2026-11-28), o banco real está em dia: sem destinos com chaves legadas. O fallback
+de leitura fica como proteção barata.
 
 ## Integridade referencial
 

@@ -12,7 +12,6 @@ Omitidos: `node_modules/`, `dist/` (gerados). ⭐ = ponto de entrada.
 ├── .env.example                template das VITE_FIREBASE_* (o .env real não é commitado)
 ├── vercel.json                 deploy: rewrite /__/auth/* → authDomain do Firebase + header COOP
 ├── database.rules.json         regras do Realtime DB (ponto de partida; o Console é a fonte real)
-├── ourep.zip                   snapshot antigo do código — lixo commitado, ver docs/log.md
 ├── README.md                   setup e deploy para humanos
 ├── CLAUDE.md                   instruções de sessão para IA
 ├── docs/                       documentação (ver CLAUDE.md para quando consultar cada uma)
@@ -56,8 +55,7 @@ Omitidos: `node_modules/`, `dist/` (gerados). ⭐ = ponto de entrada.
 │       │   ├── RestaurantSection.jsx  busca, filtro de categoria, mapa, banner de vínculo com viagem
 │       │   ├── AddRestaurantForm.jsx  cadastro (e vínculo com viagem pendente)
 │       │   ├── RestaurantCard.jsx     card, nota/avaliação, edição, exclusão
-│       │   ├── TagFilters.jsx         CategoryBar de seleção única + criação em restTags
-│       │   └── RestaurantMap.jsx      ⚠️ código morto (substituído por components/PlacesMap)
+│       │   └── TagFilters.jsx         CategoryBar de seleção única + criação em restTags
 │       ├── recipes/
 │       │   ├── RecipeSection.jsx   lista/busca ⇄ detalhe (navstack)
 │       │   ├── RecipeForm.jsx      criar/editar (chips de ingredientes e links)
@@ -73,7 +71,6 @@ Omitidos: `node_modules/`, `dist/` (gerados). ⭐ = ponto de entrada.
 │           ├── TravelActions.jsx   linkRestaurantToActiveTravel (fluxo Restaurantes → Viagem)
 │           ├── catHelpers.js       resolve chave de categoria no DB (chave canônica ou legada via label)
 │           └── panels/             um painel "adicionar" por categoria: Culinaria, Passeios, Hospedagem, Dicas
-│                                   (AtracoesPanel.jsx ⚠️ código morto)
 └── tests/                      Vitest + jsdom + Testing Library (ver docs/testing.md)
     ├── setup.js                cleanup do Testing Library
     ├── unit/                   funções puras e hooks (utils, hooks, sections/*)
