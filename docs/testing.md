@@ -42,7 +42,9 @@ Nome: `<Modulo>.test.js` (ou `.jsx` se usar JSX). Descrições em português.
   Componentes que usam `useToast()` precisam do `<ToastProvider>` real.
 - Tempo: `vi.spyOn(Date, 'now').mockReturnValue(...)` para `addedAt`/`createdAt` determinísticos.
 - Limitações do jsdom: sem canvas/decodificação de imagem (simular `Image` e `<canvas>`, ver
-  `compressImage`), sem `scrollIntoView`, sem `<dialog>.showModal`; `history.back()` é simulado.
+  `compressImage`), sem `scrollIntoView`, sem `<dialog>.showModal` (stub no prototype, ver `ShareTriage.test.jsx`);
+  `history.back()` é simulado. `sessionStorage` e a URL persistem entre testes do mesmo arquivo:
+  limpe no `afterEach` (ver `share.test.js`).
 - `navstack.js` tem estado de módulo: use `vi.resetModules()` + `import()` dinâmico por teste.
 
 ## Bugs conhecidos: `it.fails`

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { ref, push } from 'firebase/database';
 import { db } from '../../firebase/firebase';
 import { useApp } from '../../context/AppContext';
@@ -9,8 +9,11 @@ import { PERSON_LABELS, personFromEmail, friendlyDbError } from '../../utils/uti
 import { linkRestaurantToActiveTravel } from '../travels/TravelActions';
 import { sortedCategories } from '../../utils/categories';
 
-export default function AddRestaurantForm({ tagsData, onAdded }) {
-  const { user, pendingTravelRestaurant, setPendingTravelRestaurant, setActiveSection, setReopenTravelKey } = useApp();
+export default function AddRestaurantForm({ tagsData, onAdded, onShareReceived }) {
+  const {
+    user, pendingTravelRestaurant, setPendingTravelRestaurant, setActiveSection, setReopenTravelKey,
+    shareRequest, consumeShareRequest,
+  } = useApp();
   const showToast = useToast();
   const person = personFromEmail(user?.email);
 
@@ -26,6 +29,17 @@ export default function AddRestaurantForm({ tagsData, onAdded }) {
   const [error, setError] = useState('');
   const categories = useMemo(() => sortedCategories(tagsData), [tagsData]);
   const statusLabelId = useId();
+
+  // Link vindo da triagem de compartilhamento (ex.: Google Maps manda "Nome do lugar + link").
+  // O nome só entra se o campo estiver vazio, para não apagar um rascunho.
+  useEffect(() => {
+    if (shareRequest?.section !== 'restaurants') return;
+    if (shareRequest.url) setLink(shareRequest.url);
+    setName((n) => n || shareRequest.title || '');
+    setError('');
+    onShareReceived?.();
+    consumeShareRequest();
+  }, [shareRequest, consumeShareRequest, onShareReceived]);
 
   function toggleTag(k) {
     setSelectedTags((prev) => (prev.includes(k) ? prev.filter((t) => t !== k) : [...prev, k]));

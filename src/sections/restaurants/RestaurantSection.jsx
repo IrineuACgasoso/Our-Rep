@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import CollapsibleAdd from '../../components/CollapsibleAdd';
 import AddRestaurantForm from './AddRestaurantForm';
@@ -19,6 +19,7 @@ export default function RestaurantsSection() {
   // pra não perder o estado do mapa ao trocar de aba.
   const [mapEverOpened, setMapEverOpened] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
+  const openForm = useCallback(() => setFormOpen(true), []);
 
   // Vindo de uma viagem ("adicionar restaurante"), o formulário já abre: é o próximo passo do fluxo.
   useEffect(() => {
@@ -58,7 +59,7 @@ export default function RestaurantsSection() {
       )}
 
       <CollapsibleAdd open={formOpen} onToggle={() => setFormOpen((v) => !v)} label="Adicionar restaurante">
-        <AddRestaurantForm tagsData={tagsData} onAdded={() => setFormOpen(false)} />
+        <AddRestaurantForm tagsData={tagsData} onAdded={() => setFormOpen(false)} onShareReceived={openForm} />
       </CollapsibleAdd>
 
       <div className="rest-toolbar">

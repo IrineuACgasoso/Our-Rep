@@ -134,3 +134,26 @@ describe('RecipeForm', () => {
     expect(nameInput().value).toBe('Pão');
   });
 });
+
+describe('RecipeForm: link compartilhado', () => {
+  function mountWithShare(shareRequest, recipesData = {}) {
+    const consumeShareRequest = vi.fn();
+    vi.mocked(useApp).mockReturnValue({ recipesData, activeSection: 'recipes', shareRequest, consumeShareRequest });
+    render(ui({ editingKey: null }));
+    return consumeShareRequest;
+  }
+
+  it('preenche o nome e adiciona o link ao rascunho', async () => {
+    const consume = mountWithShare({ section: 'recipes', url: 'https://tiktok.com/v/1', title: 'Bolo' });
+    expect(nameInput().value).toBe('Bolo');
+    expect(screen.getByText('https://tiktok.com/v/1')).toBeTruthy();
+    expect(consume).toHaveBeenCalled();
+    await save();
+    expect(push).toHaveBeenCalledWith({ path: 'recipes' }, expect.objectContaining({ name: 'Bolo', links: ['https://tiktok.com/v/1'] }));
+  });
+
+  it('pedido sem link só preenche o nome', () => {
+    mountWithShare({ section: 'recipes', url: '', title: 'Pudim' });
+    expect(nameInput().value).toBe('Pudim');
+  });
+});

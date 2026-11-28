@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { pushView, popView } from '../../hooks/navstack';
 import RecipeForm from './RecipeForm';
@@ -6,7 +6,7 @@ import RecipeDetail from './RecipeDetail';
 import SafeImage from '../../components/SafeImage';
 
 export default function RecipesSection() {
-  const { recipesData } = useApp();
+  const { recipesData, shareRequest } = useApp();
   const [search, setSearch] = useState('');
   const [editingKey, setEditingKey] = useState(null);
   const [openKey, setOpenKey] = useState(null);
@@ -33,6 +33,13 @@ export default function RecipesSection() {
     setEditingKey(key);
     closeDetail();
   }
+
+  // O formulário (que consome o link compartilhado) não existe enquanto um detalhe está aberto:
+  // fecha o detalhe para ele montar e receber o link.
+  const shareForRecipes = shareRequest?.section === 'recipes';
+  useEffect(() => {
+    if (shareForRecipes && openKey) closeDetail();
+  }, [shareForRecipes, openKey]);
 
   const detailRecipe = openKey ? recipesData[openKey] : null;
 

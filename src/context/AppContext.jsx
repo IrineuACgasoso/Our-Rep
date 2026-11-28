@@ -10,6 +10,7 @@ import {
 } from 'firebase/auth';
 import { db, auth, provider, ALLOWED } from '../firebase/firebase';
 import { useToast } from './ToastContext';
+import { saveShare, takeLaunchShare } from '../utils/share';
 
 const AppContext = createContext(null);
 
@@ -223,6 +224,33 @@ export function AppProvider({ children }) {
   // para a seção Viagens reabrir automaticamente o detalhe dela.
   const [reopenTravelKey, setReopenTravelKey] = useState(null);
 
+  // ── Links compartilhados (Web Share Target / "Colar link") ──
+  // `sharedItem`: link aguardando a pessoa escolher o destino na triagem (sobrevive ao login).
+  // `shareRequest`: destino escolhido; a seção alvo preenche o formulário e chama consumeShareRequest.
+  const [sharedItem, setSharedItem] = useState(() => takeLaunchShare());
+  const [shareRequest, setShareRequest] = useState(null);
+
+  function openShare(item) {
+    setSharedItem(item || null);
+    saveShare(item || null);
+  }
+
+  function dismissShare() {
+    openShare(null);
+  }
+
+  /** `section`: 'gifts' | 'restaurants' | 'recipes'; `tab` só em presentes ('mine' | 'hers'). */
+  function routeShare(section, tab) {
+    if (!sharedItem) return;
+    setShareRequest({ ...sharedItem, section, tab });
+    setActiveSection(section);
+    dismissShare();
+  }
+
+  function consumeShareRequest() {
+    setShareRequest(null);
+  }
+
   const value = {
     // auth
     authLoading,
@@ -252,6 +280,13 @@ export function AppProvider({ children }) {
     setPendingTravelRestaurant,
     reopenTravelKey,
     setReopenTravelKey,
+    // compartilhamento
+    sharedItem,
+    openShare,
+    dismissShare,
+    routeShare,
+    shareRequest,
+    consumeShareRequest,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

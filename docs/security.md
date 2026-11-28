@@ -30,6 +30,10 @@ Realtime Database Rules**. O que roda no client é só UX.
 - Todo link aberto/renderizado passa por `safeExternalUrl` (só `http:`/`https:`), com
   `window.open(url, '_blank', 'noopener,noreferrer')` ou `rel="noopener noreferrer"`.
 - Imagens: `data:` URIs só como `src` de `<img>` (não executa script).
+- Links compartilhados (`share_target` e "Colar link") são entrada não confiável: `utils/share.js` só
+  aceita URL absoluta `http(s)` (sem base, então domínio solto não vira link do app), corta título (200)
+  e URL (2000) e revalida o que volta do `sessionStorage`. Nada é salvo direto: o link só preenche
+  o formulário da seção escolhida.
 
 ## Serviços de terceiros (dados enviados)
 

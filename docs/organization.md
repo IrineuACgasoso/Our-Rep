@@ -16,7 +16,7 @@ Omitidos: `node_modules/`, `dist/` (gerados). ⭐ = ponto de entrada.
 ├── CLAUDE.md                   instruções de sessão para IA
 ├── docs/                       documentação (ver CLAUDE.md para quando consultar cada uma)
 ├── public/                     copiado como está para dist/
-│   ├── manifest.json           metadata do PWA
+│   ├── manifest.json           metadata do PWA + share_target (receber links no Android)
 │   ├── sw.js                   Service Worker: network-first, cache só same-origin, teto de 80 entradas
 │   └── favicon*, apple-touch-icon.png, web-app-manifest-*.png   ícones
 ├── src/
@@ -25,12 +25,14 @@ Omitidos: `node_modules/`, `dist/` (gerados). ⭐ = ponto de entrada.
 │   ├── *.css                   estilos globais por seção (base, gifts, restaurants, travels, recipes, categories)
 │   ├── firebase/firebase.js    init do Firebase via env; exporta db, auth, provider, ALLOWED
 │   ├── context/
-│   │   ├── AppContext.jsx      estado global: auth, listeners do DB, seção ativa, vínculo Restaurante↔Viagem; TRAVEL_CATS
+│   │   ├── AppContext.jsx      estado global: auth, listeners do DB, seção ativa, vínculo Restaurante↔Viagem, link compartilhado; TRAVEL_CATS
 │   │   └── ToastContext.jsx    useToast() → toast único com timeout de 2,5 s
 │   ├── components/             UI reutilizável entre seções
 │   │   ├── CategoryBar.jsx     barra de categorias com scroll e "Todos" (restaurantes e presentes)
 │   │   ├── CollapsibleAdd.jsx  botão "＋ Adicionar ..." que mostra/esconde o formulário (fica montado)
 │   │   ├── NewCategoryControl.jsx  botão + campo de nova categoria, com validação
+│   │   ├── ShareTriage.jsx     <dialog> "Onde salvar este link?" para link compartilhado
+│   │   ├── PasteLinkButton.jsx botão "📋 Colar link" do header (alternativa do iPhone)
 │   │   ├── ImageDropzone.jsx   imagem por clique/drag/paste, comprime para base64
 │   │   ├── SafeImage.jsx       <img> com placeholder quando falha
 │   │   ├── StarSelector.jsx    StarSelector (0–5, passo 0,5), StarsDisplay, DualStarsDisplay
@@ -43,6 +45,7 @@ Omitidos: `node_modules/`, `dist/` (gerados). ⭐ = ponto de entrada.
 │   ├── utils/
 │   │   ├── utils.js            domain, compressImage, clipboard, formatStars, safeExternalUrl, personFromEmail, friendlyDbError
 │   │   ├── categories.js       ordenação pt-BR, normalização e validação de nome de categoria
+│   │   ├── share.js            lê/normaliza link compartilhado (query do share_target, texto colado, sessionStorage)
 │   │   └── escapeHtml.js       só para HTML cru fora do React (popups do Leaflet)
 │   └── sections/               uma pasta por aba; regras de negócio ficam aqui (sem camada de serviço)
 │       ├── gifts/
@@ -91,6 +94,7 @@ Omitidos: `node_modules/`, `dist/` (gerados). ⭐ = ponto de entrada.
 | Upload/compressão de imagem | `components/ImageDropzone.jsx`, `compressImage` em `utils/utils.js` |
 | Links externos / XSS | `safeExternalUrl` (links), `escapeHtml` (HTML do Leaflet) |
 | Mapa / geocoding | `components/PlacesMap.jsx` |
+| Receber links compartilhados | `public/manifest.json` (`share_target`), `utils/share.js`, `ShareTriage.jsx`, efeito com `shareRequest` na seção |
 | Botão voltar do Android | `hooks/navstack.js` (`pushView`/`popView`) |
 | Cache offline / PWA | `public/sw.js` (incrementar `CACHE`), `public/manifest.json` |
 | Headers / deploy | `vercel.json` (prod), `vite.config.js` (dev/preview) |

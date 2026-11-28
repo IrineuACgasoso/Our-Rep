@@ -16,7 +16,7 @@ function toLinks(r) {
 }
 
 export default function RecipeForm({ editingKey, onDoneEditing }) {
-  const { recipesData, activeSection } = useApp();
+  const { recipesData, activeSection, shareRequest, consumeShareRequest } = useApp();
   const showToast = useToast();
   const [draft, setDraft] = useState(emptyDraft);
   const [error, setError] = useState('');
@@ -55,6 +55,21 @@ export default function RecipeForm({ editingKey, onDoneEditing }) {
     document.addEventListener('paste', onPaste);
     return () => document.removeEventListener('paste', onPaste);
   }, [activeSection]);
+
+  // Link vindo da triagem de compartilhamento: entra na lista de links do rascunho atual (sem
+  // duplicar) e o nome só é preenchido se estiver vazio, para não apagar o que já foi digitado.
+  useEffect(() => {
+    if (shareRequest?.section !== 'recipes') return;
+    const { url, title } = shareRequest;
+    setDraft((d) => ({
+      ...d,
+      name: d.name || title || '',
+      links: url && !d.links.includes(url) ? [...d.links, url] : d.links,
+    }));
+    setError('');
+    consumeShareRequest();
+    document.getElementById('recipeNameInp')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }, [shareRequest, consumeShareRequest]);
 
   function addIngredient(val) {
     setDraft((d) => ({ ...d, ingredients: [...d.ingredients, val] }));

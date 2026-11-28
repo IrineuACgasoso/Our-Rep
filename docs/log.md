@@ -3,6 +3,28 @@
 Entradas curtas, mais recentes no topo. Formato: o que foi feito · arquivos · decisões · pendências.
 Se passar de ~300 linhas, comprimir as entradas antigas num resumo.
 
+## 2026-11-28 | Receber links pelo "Compartilhar" do celular
+
+- `manifest.json`: `share_target` com GET em `/` (`share_title`/`share_text`/`share_url`). Novo
+  `utils/share.js`: acha a URL também dentro de `text` (o Google Maps manda "Nome
+link"), aceita só
+  `http(s)` absoluta, guarda no `sessionStorage` (sobrevive ao login por redirect) e limpa a query.
+- `AppContext`: `sharedItem`, `openShare`, `dismissShare`, `routeShare`, `shareRequest`, `consumeShareRequest`.
+  `ShareTriage` (modal após o login): Presente do Caio/Clarice, Restaurante, Receita ou Descartar.
+  A seção escolhida abre o formulário preenchido, sem salvar sozinha. Os links são substituídos (em
+  Receitas, acrescentados sem duplicar) e os nomes só entram se o campo estiver vazio. Receitas fecha
+  o detalhe aberto para o formulário receber o link.
+- iPhone: o Safari/iOS não implementa `share_target` (WebKit bug 194593, aberto desde 2019). Alternativa:
+  botão "📋 Colar link" no header (`PasteLinkButton`, Clipboard API), que abre a mesma triagem.
+- Testes novos: `share.test.js`, `ShareTriage.test.jsx` (inclui o botão de colar), `RecipeSection.test.jsx`
+  e casos em `AppContext`, `GiftSection`, `RestaurantSection`, `RecipeForm`.
+- Validado: `npm test` 201/201, `npm run lint` 0 erros (os mesmos 2 warnings), `npm run build` ok.
+- Não validado: o fluxo num Android real (o PWA precisa ser reinstalado, ou o Chrome atualizar o
+  WebAPK, para o app aparecer na lista do Compartilhar) e o balão "Colar" do iOS. O jsdom não tem
+  `<dialog>.showModal` (stub no teste).
+- Limitações: só links/texto (imagens exigiriam POST + Service Worker). Compartilhar offline não abre
+  o app (o SW não acha `/?share_*` no cache). Viagens não é destino da triagem.
+
 ## 2026-11-28 | Formulários recolhíveis, grades em 2 colunas e visual do mapa
 
 - Novo `components/CollapsibleAdd.jsx`: botão "＋ Adicionar ..." que mostra/esconde o formulário. Usado em

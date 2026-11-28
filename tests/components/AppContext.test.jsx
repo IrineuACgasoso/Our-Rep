@@ -203,3 +203,51 @@ describe('useApp', () => {
     expect(() => renderHook(() => useApp())).toThrow('useApp precisa estar dentro de <AppProvider>');
   });
 });
+
+describe('AppContext — links compartilhados', () => {
+  afterEach(() => {
+    sessionStorage.clear();
+    history.replaceState(null, '', '/');
+  });
+
+  it('o app aberto pelo share_target guarda o link e limpa a URL', () => {
+    history.replaceState(null, '', '/?share_title=Bolo&share_url=https%3A%2F%2Freceitas.com%2Fbolo');
+    mount();
+    expect(ctx.sharedItem).toEqual({ url: 'https://receitas.com/bolo', title: 'Bolo' });
+    expect(window.location.search).toBe('');
+  });
+
+  it('o link sobrevive ao recarregamento do login por redirect (sessionStorage)', () => {
+    sessionStorage.setItem('pendingShare', JSON.stringify({ url: 'https://a.com/', title: 'A' }));
+    mount();
+    expect(ctx.sharedItem).toEqual({ url: 'https://a.com/', title: 'A' });
+  });
+
+  it('routeShare troca de seção, cria o pedido e limpa o pendente', () => {
+    mount();
+    act(() => ctx.openShare({ url: 'https://a.com/', title: 'A' }));
+    expect(JSON.parse(sessionStorage.getItem('pendingShare'))).toEqual({ url: 'https://a.com/', title: 'A' });
+    act(() => ctx.routeShare('restaurants'));
+    expect(ctx.activeSection).toBe('restaurants');
+    expect(ctx.shareRequest).toEqual({ url: 'https://a.com/', title: 'A', section: 'restaurants', tab: undefined });
+    expect(ctx.sharedItem).toBeNull();
+    expect(sessionStorage.getItem('pendingShare')).toBeNull();
+    act(() => ctx.consumeShareRequest());
+    expect(ctx.shareRequest).toBeNull();
+  });
+
+  it('routeShare sem link pendente não faz nada', () => {
+    mount();
+    act(() => ctx.routeShare('recipes'));
+    expect(ctx.shareRequest).toBeNull();
+    expect(ctx.activeSection).toBe('gifts');
+  });
+
+  it('dismissShare descarta o link', () => {
+    mount();
+    act(() => ctx.openShare({ url: 'https://a.com/', title: '' }));
+    act(() => ctx.dismissShare());
+    expect(ctx.sharedItem).toBeNull();
+    expect(sessionStorage.getItem('pendingShare')).toBeNull();
+  });
+});

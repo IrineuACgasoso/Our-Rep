@@ -26,5 +26,9 @@ Formato: **decisão**: contexto/motivo. Mais recentes no topo.
 - **Firebase em chunk próprio; Leaflet via `lazy()`**: cache entre deploys e bundle inicial menor.
 - **Config do Firebase via `VITE_*`**: não é segredo, mas evita versionar config de um projeto
   específico e facilita trocar de ambiente.
+- **Web Share Target com GET em `/`** (`share_title`/`share_text`/`share_url`): GET não precisa de
+  handler no Service Worker nem de rewrite na Vercel. Só recebe texto/link (não imagens, que exigiriam
+  POST + SW). O pendente fica no `sessionStorage` porque o login no PWA Android é por redirect. O iOS
+  não implementa `share_target` (WebKit bug 194593); lá o caminho é o botão "📋 Colar link".
 - **Migração HTML/JS puro → React 19 + Vite sem mudar regras de negócio nem CSS**: só a camada de
   renderização mudou (classes e variáveis CSS foram mantidas).

@@ -140,3 +140,29 @@ describe('RestaurantsSection: cards', () => {
     expect(screen.getByText('Nenhum restaurante ainda').closest('.empty-state').style.gridColumn).toBe('1 / -1');
   });
 });
+
+describe('RestaurantsSection: link compartilhado', () => {
+  const linkInput = () => screen.getByPlaceholderText('https://maps.app.goo.gl/… (opcional)');
+
+  it('abre o formulário com nome e link do Google Maps', () => {
+    const consumeShareRequest = vi.fn();
+    mount({ shareRequest: { section: 'restaurants', url: 'https://maps.app.goo.gl/x', title: 'Tasca' }, consumeShareRequest });
+    expect(isHidden(nameInput())).toBe(false);
+    expect(nameInput().value).toBe('Tasca');
+    expect(linkInput().value).toBe('https://maps.app.goo.gl/x');
+    expect(consumeShareRequest).toHaveBeenCalled();
+  });
+
+  it('não apaga um nome já digitado; o link é substituído', () => {
+    const view = mount({ consumeShareRequest: vi.fn() });
+    openForm();
+    fireEvent.change(nameInput(), { target: { value: 'Meu rascunho' } });
+    vi.mocked(useApp).mockReturnValue(appState({
+      shareRequest: { section: 'restaurants', url: 'https://maps.app.goo.gl/y', title: 'Outro' },
+      consumeShareRequest: vi.fn(),
+    }));
+    view.rerender(ui());
+    expect(nameInput().value).toBe('Meu rascunho');
+    expect(linkInput().value).toBe('https://maps.app.goo.gl/y');
+  });
+});

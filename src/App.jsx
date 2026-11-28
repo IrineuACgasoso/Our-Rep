@@ -5,6 +5,8 @@ import GiftsSection from './sections/gifts/GiftSection';
 import RestaurantsSection from './sections/restaurants/RestaurantSection';
 import TravelsSection from './sections/travels/TravelSection';
 import RecipesSection from './sections/recipes/RecipeSection';
+import ShareTriage from './components/ShareTriage';
+import PasteLinkButton from './components/PasteLinkButton';
 
 const SECTIONS = [
   { id: 'gifts', icon: '🎁', label: 'Presentes' },
@@ -96,6 +98,7 @@ function AppShell() {
       <header>
         <h1>Nossa Lista de Coisas 🎁</h1>
         <p>Presentes, restaurantes, viagens e receitas — tudo num só lugar</p>
+        <PasteLinkButton />
       </header>
 
       <div className={`status-bar ${status}`}>
@@ -140,6 +143,9 @@ function AppShell() {
           <RecipesSection />
         </div>
       </main>
+
+      {/* Só depois do login: um link compartilhado antes de entrar espera no sessionStorage. */}
+      <ShareTriage />
     </div>
   );
 }

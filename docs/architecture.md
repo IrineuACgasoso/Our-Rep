@@ -47,6 +47,11 @@ flowchart LR
 - Telas internas (detalhe de receita/viagem): estado local + `navstack.js` (history API) para o
   botão voltar do Android. Fechar pelo botão do app chama `popView`, que faz `history.back()` e
   ignora o `popstate` resultante (senão a view de baixo também fecharia).
+- Links compartilhados: o Android abre `/?share_*=…` (`share_target` no manifest) e o botão
+  "📋 Colar link" (header) lê a área de transferência. `takeLaunchShare` guarda o link no
+  `sessionStorage` e limpa a query. Depois do login, `ShareTriage` pergunta o destino; `routeShare`
+  troca de aba e cria `shareRequest`, que a seção alvo usa para preencher o formulário e consome.
+  Os campos de link são substituídos; nomes só são preenchidos se estiverem vazios.
 - Restaurantes ↔ Viagens: `pendingTravelRestaurant` (viagem aguardando vínculo) e
   `reopenTravelKey` (reabrir a viagem após vincular), ambos no `AppContext`.
 

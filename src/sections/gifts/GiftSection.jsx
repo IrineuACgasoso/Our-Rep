@@ -15,7 +15,7 @@ const TABS = [
 ];
 
 export default function GiftsSection() {
-  const { giftsData, activeSection } = useApp();
+  const { giftsData, activeSection, shareRequest, consumeShareRequest } = useApp();
   const showToast = useToast();
   const [activeTab, setActiveTab] = useState('mine');
   const [url, setUrl] = useState('');
@@ -38,6 +38,18 @@ export default function GiftsSection() {
     document.addEventListener('paste', onPaste);
     return () => document.removeEventListener('paste', onPaste);
   }, [activeSection]);
+
+  // Link vindo da triagem de compartilhamento: abre o formulário da pessoa escolhida já com o link.
+  // O nome só entra se o campo estiver vazio, para não apagar um rascunho.
+  useEffect(() => {
+    if (shareRequest?.section !== 'gifts') return;
+    if (shareRequest.tab) setActiveTab(shareRequest.tab);
+    if (shareRequest.url) setUrl(shareRequest.url);
+    setName((n) => n || shareRequest.title || '');
+    setError('');
+    setFormOpen(true);
+    consumeShareRequest();
+  }, [shareRequest, consumeShareRequest]);
 
   async function handleAddGift() {
     if (loading) return;

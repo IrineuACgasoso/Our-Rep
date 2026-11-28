@@ -96,3 +96,34 @@ describe('GiftsSection: formulário recolhível', () => {
     expect(isHidden(nameInput())).toBe(true);
   });
 });
+
+describe('GiftsSection: link compartilhado', () => {
+  function mountWithShare(shareRequest) {
+    const consumeShareRequest = vi.fn();
+    vi.mocked(useApp).mockReturnValue({ giftsData: {}, activeSection: 'gifts', shareRequest, consumeShareRequest });
+    render(<ToastProvider><GiftsSection /></ToastProvider>);
+    return consumeShareRequest;
+  }
+  const urlInput = () => screen.getByPlaceholderText('Cole o link do presente aqui...');
+
+  it('abre o formulário da pessoa escolhida com link e nome', () => {
+    const consume = mountWithShare({ section: 'gifts', tab: 'hers', url: 'https://loja.com/p', title: 'Panela' });
+    expect(isHidden(nameInput())).toBe(false);
+    expect(urlInput().value).toBe('https://loja.com/p');
+    expect(nameInput().value).toBe('Panela');
+    expect(screen.getByText('Adicionar presente (Clarice)')).toBeTruthy();
+    expect(consume).toHaveBeenCalled();
+  });
+
+  it('salvar depois do compartilhamento grava na pessoa escolhida', async () => {
+    mountWithShare({ section: 'gifts', tab: 'hers', url: 'https://loja.com/p', title: 'Panela' });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '+ Adicionar' })));
+    expect(push).toHaveBeenCalledWith({ path: 'gifts/hers' }, expect.objectContaining({ url: 'https://loja.com/p', title: 'Panela' }));
+  });
+
+  it('pedido de outra seção é ignorado', () => {
+    const consume = mountWithShare({ section: 'recipes', url: 'https://a.com/', title: 'X' });
+    expect(isHidden(nameInput())).toBe(true);
+    expect(consume).not.toHaveBeenCalled();
+  });
+});
