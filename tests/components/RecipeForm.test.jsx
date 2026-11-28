@@ -37,6 +37,10 @@ function mount({ recipesData = {}, editingKey = null, onDoneEditing = vi.fn() } 
   return { ...view, onDoneEditing };
 }
 
+function setRecipes(recipesData) {
+  vi.mocked(useApp).mockReturnValue({ recipesData, activeSection: 'recipes' });
+}
+
 const nameInput = () => screen.getByPlaceholderText('Nome da receita *');
 const save = () => act(async () => fireEvent.click(screen.getByRole('button', { name: /Salvar/ })));
 
@@ -93,20 +97,40 @@ describe('RecipeForm', () => {
     expect(nameInput().value).toBe('Bolo');
   });
 
-  // BUG conhecido (ver docs/log.md, 2026-11-26): o efeito que carrega a receita em edição
-  // depende de `recipesData` inteiro. Qualquer mudança em QUALQUER receita (ex.: a outra
-  // pessoa cadastra uma receita) recarrega o rascunho e apaga o que estava sendo digitado.
-  // Quando corrigido, trocar `it.fails` por `it`.
-  it.fails('não descarta a edição em andamento quando outra receita muda no banco', () => {
+  // Regressão do bug de 2026-11-26 (docs/log.md): qualquer mudança em `recipesData` recarregava
+  // o rascunho e apagava o que estava sendo digitado.
+  it('não descarta a edição em andamento quando outra receita muda no banco', () => {
     const { rerender } = mount({ editingKey: 'r1', recipesData: { r1: { name: 'Pão' } } });
     fireEvent.change(nameInput(), { target: { value: 'Pão de queijo' } });
 
-    vi.mocked(useApp).mockReturnValue({
-      recipesData: { r1: { name: 'Pão' }, r2: { name: 'Bolo' } },
-      activeSection: 'recipes',
-    });
+    setRecipes({ r1: { name: 'Pão' }, r2: { name: 'Bolo' } });
     rerender(ui({ editingKey: 'r1' }));
 
     expect(nameInput().value).toBe('Pão de queijo');
+  });
+
+  it('carrega a receita quando os dados chegam depois de entrar em edição', () => {
+    const { rerender } = mount({ editingKey: 'r1', recipesData: {} });
+    expect(nameInput().value).toBe('');
+
+    setRecipes({ r1: { name: 'Pão' } });
+    rerender(ui({ editingKey: 'r1' }));
+    expect(nameInput().value).toBe('Pão');
+  });
+
+  it('trocar de receita em edição carrega a nova', () => {
+    const data = { r1: { name: 'Pão' }, r2: { name: 'Bolo' } };
+    const { rerender } = mount({ editingKey: 'r1', recipesData: data });
+    rerender(ui({ editingKey: 'r2' }));
+    expect(nameInput().value).toBe('Bolo');
+  });
+
+  it('editar de novo a mesma receita depois de cancelar recarrega os dados do banco', () => {
+    const data = { r1: { name: 'Pão' } };
+    const { rerender } = mount({ editingKey: 'r1', recipesData: data });
+    fireEvent.change(nameInput(), { target: { value: 'rascunho descartado' } });
+    rerender(ui({ editingKey: null }));
+    rerender(ui({ editingKey: 'r1' }));
+    expect(nameInput().value).toBe('Pão');
   });
 });

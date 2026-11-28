@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ref, push, update } from 'firebase/database';
 import { db } from '../../firebase/firebase';
 import { useApp } from '../../context/AppContext';
@@ -22,9 +22,16 @@ export default function RecipeForm({ editingKey, onDoneEditing }) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  // Carrega a receita só quando a edição COMEÇA (ou troca de receita). `recipesData` segue nas
+  // deps para cobrir o caso de os dados chegarem depois do clique, mas qualquer outra mudança
+  // no banco (ex.: a outra pessoa salva uma receita) não pode sobrescrever o rascunho.
+  const loadedKey = useRef(null);
   useEffect(() => {
-    if (editingKey && recipesData[editingKey]) {
-      const r = recipesData[editingKey];
+    if (!editingKey) { loadedKey.current = null; return; }
+    if (loadedKey.current === editingKey) return;
+    const r = recipesData[editingKey];
+    if (r) {
+      loadedKey.current = editingKey;
       setDraft({
         name: r.name || '',
         instructions: r.instructions || '',

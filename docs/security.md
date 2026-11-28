@@ -40,7 +40,8 @@ Realtime Database Rules**. O que roda no client é só UX.
 | Google Fonts | IP/UA | `index.html` |
 
 O conteúdo vindo do allorigins é tratado como não confiável: é parseado com `DOMParser`, sem executar,
-e só `title`/`og:image` são extraídos.
+e só `title`/`og:image` são extraídos. A `og:image` é resolvida contra a URL da página e só é aceita
+se for `http(s)`.
 
 ## Service Worker
 

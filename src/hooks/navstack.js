@@ -10,11 +10,19 @@
 
 const stack = [];
 let popstateBound = false;
+// Quantos popstate foram causados pelo nosso próprio history.back() em popView. Esses eventos
+// só desfazem a entrada do histórico de uma view que já saiu da pilha; tratá-los como "voltar"
+// fecharia a view de baixo (ex.: fechar a receita fechava também o detalhe da viagem).
+let pendingProgrammaticBacks = 0;
 
 function bindPopstateOnce() {
   if (popstateBound) return;
   popstateBound = true;
   window.addEventListener('popstate', () => {
+    if (pendingProgrammaticBacks > 0) {
+      pendingProgrammaticBacks--;
+      return;
+    }
     const top = stack.pop();
     if (top && typeof top.onClose === 'function') {
       top.onClose();
@@ -35,6 +43,8 @@ export function popView(id) {
   if (idx === -1) return;
   stack.splice(idx, 1);
   if (history.state?.navstack === id) {
+    // Incrementa antes: no teste (e em alguns navegadores) o popstate pode chegar de forma síncrona.
+    pendingProgrammaticBacks++;
     history.back();
   }
 }

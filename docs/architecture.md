@@ -45,7 +45,8 @@ flowchart LR
   `.active`), para preservar rascunhos ao trocar de aba. Efeitos globais (ex.: listener de `paste`)
   devem checar `activeSection`.
 - Telas internas (detalhe de receita/viagem): estado local + `navstack.js` (history API) para o
-  botão voltar do Android.
+  botão voltar do Android. Fechar pelo botão do app chama `popView`, que faz `history.back()` e
+  ignora o `popstate` resultante (senão a view de baixo também fecharia).
 - Restaurantes ↔ Viagens: `pendingTravelRestaurant` (viagem aguardando vínculo) e
   `reopenTravelKey` (reabrir a viagem após vincular), ambos no `AppContext`.
 

@@ -3,6 +3,21 @@
 Entradas curtas, mais recentes no topo. Formato: o que foi feito · arquivos · decisões · pendências.
 Se passar de ~300 linhas, comprimir as entradas antigas num resumo.
 
+## 2026-11-28 | Correção dos 3 bugs conhecidos
+
+- `hooks/navstack.js`: contador `pendingProgrammaticBacks` faz o listener ignorar o `popstate` gerado
+  pelo próprio `popView` → fechar a receita não fecha mais a viagem aberta embaixo.
+- `recipes/RecipeForm.jsx`: `loadedKey` (ref) carrega o rascunho só quando a edição começa/troca de
+  receita (ou quando os dados chegam atrasados). Mudanças no banco não apagam mais a edição.
+- `gifts/fetchOG.js`: `og:image` resolvida com `new URL(image, url)` (cobre `//cdn`, `/img`, `img/x`),
+  aceitando só http(s).
+- Testes: os 3 `it.fails` → `it`, mais testes de borda (popstate assíncrono, dados atrasados, troca/
+  reabertura de edição, imagem relativa e `javascript:`). Confirmado que os novos falham no código antigo.
+- Validado: `npm test` 139/139, `npm run lint` 0 erros (os mesmos 2 warnings), `npm run build` ok.
+- Não validado: o botão voltar num Android real (só jsdom com `history.back` simulado).
+- Pendências do roteiro: decidir sobre o código morto e o `ourep.zip`; confirmar as regras do Console e
+  os dados legados de viagem.
+
 ## 2026-11-26 | Documentação + infraestrutura de testes
 
 - Escaneamento completo do projeto. Criados `docs/` e a suíte Vitest (129 testes + 3 `it.fails` de bugs

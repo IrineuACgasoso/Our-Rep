@@ -52,12 +52,22 @@ describe('fetchOG', () => {
     await expect(fetchOG('https://loja.com')).rejects.toThrow('offline');
   });
 
-  // BUG conhecido (ver docs/log.md, 2026-11-26): og:image protocol-relative ("//cdn...")
-  // começa com "/" e vira "https://loja.com//cdn.loja.com/a.png" (imagem quebrada).
-  // Quando corrigido, trocar `it.fails` por `it`.
-  it.fails('resolve og:image protocol-relative (//cdn...) corretamente', async () => {
+  // Regressão do bug de 2026-11-26 (docs/log.md): "//cdn..." virava "https://loja.com//cdn...".
+  it('resolve og:image protocol-relative (//cdn...) corretamente', async () => {
     mockProxy('<meta property="og:image" content="//cdn.loja.com/a.png">');
     const { image } = await fetchOG('https://loja.com/p');
     expect(image).toBe('https://cdn.loja.com/a.png');
+  });
+
+  it('resolve og:image relativa ao caminho da página', async () => {
+    mockProxy('<meta property="og:image" content="img/a.png">');
+    const { image } = await fetchOG('https://loja.com/produtos/1');
+    expect(image).toBe('https://loja.com/produtos/img/a.png');
+  });
+
+  it('descarta og:image com protocolo que não é http(s)', async () => {
+    mockProxy('<meta property="og:image" content="javascript:alert(1)">');
+    const { image } = await fetchOG('https://loja.com');
+    expect(image).toBe('');
   });
 });

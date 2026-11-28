@@ -85,16 +85,39 @@ describe('navstack', () => {
     expect(closeA).not.toHaveBeenCalled();
   });
 
-  // BUG conhecido (ver docs/log.md, 2026-11-26): popView() remove a view da pilha e chama
-  // history.back(); o popstate resultante faz o listener dar pop() na PRÓXIMA view da pilha
-  // e chamar o onClose dela. Cenário real: abrir uma viagem, trocar para Receitas, abrir uma
-  // receita e clicar "← Voltar" — o detalhe da viagem também fecha.
-  // Quando o bug for corrigido, trocar `it.fails` por `it`.
-  it.fails('fechar pelo botão do app não fecha outra view aberta embaixo', () => {
+  // Regressão do bug de 2026-11-26 (docs/log.md): o popstate gerado pelo history.back() do
+  // popView fechava a view de baixo. Cenário real: viagem aberta → Receitas → abrir receita →
+  // "← Voltar" fechava o detalhe da viagem também.
+  it('fechar pelo botão do app não fecha outra view aberta embaixo', () => {
     const closeTravel = vi.fn();
     pushView('travel-detail', closeTravel);
     pushView('recipe-detail', () => {});
     popView('recipe-detail');
     expect(closeTravel).not.toHaveBeenCalled();
+  });
+
+  it('depois de fechar pelo app, o voltar do Android fecha a view que sobrou', () => {
+    const closeTravel = vi.fn();
+    pushView('travel-detail', closeTravel);
+    pushView('recipe-detail', () => {});
+    popView('recipe-detail');
+
+    pressAndroidBack();
+    expect(closeTravel).toHaveBeenCalledTimes(1);
+  });
+
+  it('popstate assíncrono do history.back() também é ignorado', () => {
+    history.back.mockImplementation(() => {}); // o evento chega depois, como no navegador real
+    const closeTravel = vi.fn();
+    pushView('travel-detail', closeTravel);
+    pushView('recipe-detail', () => {});
+    popView('recipe-detail');
+    expect(closeTravel).not.toHaveBeenCalled();
+
+    pressAndroidBack(); // popstate atrasado do history.back()
+    expect(closeTravel).not.toHaveBeenCalled();
+
+    pressAndroidBack(); // agora é o usuário
+    expect(closeTravel).toHaveBeenCalledTimes(1);
   });
 });
