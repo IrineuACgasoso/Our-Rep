@@ -3,6 +3,8 @@ import { ref, update } from 'firebase/database';
 import { db } from '../../firebase/firebase';
 import { useToast } from '../../context/ToastContext';
 import ImageDropzone from '../../components/ImageDropzone';
+import { friendlyDbError } from '../../utils/utils';
+import { coordsForSave, storedCoords } from '../../utils/maps';
 import { itemDbPath } from './catHelpers';
 
 /** Deduz o "tipo efetivo" do item, igual à heurística original (type explícito, com fallback pela categoria). */
@@ -25,8 +27,10 @@ export default function TravelItemEditor({ dest, travelKey, catKey, itemKey, ite
   const [note, setNote] = useState(item.note || '');
   const [bookingUrl, setBookingUrl] = useState(item.bookingUrl || '');
   const [link, setLink] = useState(item.link || '');
+  const [saving, setSaving] = useState(false);
 
   async function save() {
+    if (saving) return;
     const n = name.trim();
     if (!n) { showToast('O nome não pode estar vazio.'); return; }
 
@@ -49,15 +53,22 @@ export default function TravelItemEditor({ dest, travelKey, catKey, itemKey, ite
     } else {
       updates.text = n;
     }
-    if (HAS_MAPS_LINK.has(type)) updates.link = link.trim();
-
+    setSaving(true);
     try {
+      if (HAS_MAPS_LINK.has(type)) {
+        updates.link = link.trim();
+        // Link novo (ou item antigo sem posição): recalcula; `null` apaga a posição antiga.
+        if (updates.link !== (item.link || '') || (updates.link && !storedCoords(item))) {
+          Object.assign(updates, await coordsForSave(updates.link));
+        }
+      }
       await update(ref(db, itemDbPath(dest, travelKey, catKey, itemKey)), updates);
       showToast('Salvo! ✓');
       onClose();
-    } catch {
-      showToast('Erro ao salvar.');
+    } catch (err) {
+      showToast(friendlyDbError(err, 'Erro ao salvar.'));
     }
+    setSaving(false);
   }
 
   const title = {
@@ -120,7 +131,7 @@ export default function TravelItemEditor({ dest, travelKey, catKey, itemKey, ite
       )}
       <div className="editor-actions">
         <button type="button" className="editor-cancel" onClick={onClose}>Cancelar</button>
-        <button type="button" className="editor-save" onClick={save}>Salvar</button>
+        <button type="button" className="editor-save" disabled={saving} onClick={save}>Salvar</button>
       </div>
     </div>
   );

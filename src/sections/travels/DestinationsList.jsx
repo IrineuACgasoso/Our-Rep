@@ -4,6 +4,7 @@ import { db } from '../../firebase/firebase';
 import { useApp, TRAVEL_CATS } from '../../context/AppContext';
 import { useToast } from '../../context/ToastContext';
 import ImageDropzone from '../../components/ImageDropzone';
+import { sortedCategories } from '../../utils/categories';
 
 function createEmptyTravelCats() {
   const cats = {};
@@ -32,7 +33,8 @@ export default function DestinationsList({ onOpen }) {
     }
   }
 
-  const entries = Object.entries(travelsData).sort((a, b) => (a[1].addedAt || 0) - (b[1].addedAt || 0));
+  // Ordem alfabética pt-BR (ignora acento e caixa), a mesma das categorias.
+  const entries = sortedCategories(travelsData).map(({ id, ...dest }) => [id, dest]);
 
   return (
     <div className="travels-wrap">

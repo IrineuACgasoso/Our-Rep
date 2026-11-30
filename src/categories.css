@@ -1,8 +1,10 @@
 /* ── Barra de categorias (compartilhada: restaurantes + presentes) ── */
 .cat-bar { min-width: 0; }
-.cat-bar-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* As categorias ocupam a linha toda (mais espaço para o scroll) e "Nova categoria" fica embaixo.
+   Em coluna, um `flex-basis` no scroller viraria altura: por isso `flex: 0 0 auto` + largura total. */
+.cat-bar-row { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
 .cat-scroller {
-  flex: 1 1 200px; min-width: 0;
+  flex: 0 0 auto; width: 100%; min-width: 0;
   display: flex; gap: 8px; align-items: center;
   overflow-x: auto; overflow-y: hidden;
   padding: 4px 2px 8px;
@@ -16,7 +18,7 @@
 .cat-scroller button:focus-visible,
 .new-cat button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
-.new-cat { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.new-cat { align-self: flex-start; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .new-cat-error { flex-basis: 100%; font-size: 11px; color: #e57373; padding-left: 4px; }
 
 /* Tubo com nome + "+" (presentes) */
@@ -34,11 +36,6 @@
 
 /* Barra de categorias da aba de presentes */
 .gift-cats { padding: .8rem 1.5rem 0; }
-/* Em presentes, as categorias ocupam a linha toda e "Nova categoria" vai para baixo.
-   Em coluna, o `flex: 1 1 200px` do scroller viraria altura: por isso o reset do flex. */
-.gift-cats .cat-bar-row { flex-direction: column; align-items: stretch; gap: 4px; }
-.gift-cats .cat-scroller { flex: 0 0 auto; width: 100%; }
-.gift-cats .new-cat { align-self: flex-start; }
 
 /* Selo da categoria no card de presente */
 .gift-cat-tag { display: inline-block; margin-top: 6px; padding: 2px 9px; border-radius: 50px; background: var(--acc-pale); color: var(--acc-dark); font-size: 10px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

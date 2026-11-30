@@ -3,6 +3,40 @@
 Entradas curtas, mais recentes no topo. Formato: o que foi feito · arquivos · decisões · pendências.
 Se passar de ~300 linhas, comprimir as entradas antigas num resumo.
 
+## 2026-11-30 | TODO.md, links do Maps, viagens e restaurantes compactos
+
+- Novo `TODO.md` (backlog de features/bugs/melhorias, já com os riscos abertos do log). `CLAUDE.md` aponta para ele.
+- Links do Maps do celular (`share.google/…`, `maps.app.goo.gl/…`): nova função da Vercel
+  `api/resolve-maps.js`, que segue os redirects só em hosts do Google e devolve `{lat,lng}` ou `{query}`.
+  Novo `utils/maps.js` (lê `@lat,lng`, `!3d!4d`, `q=`, `geo:`). Os cadastros/edições gravam `lat`/`lng`.
+  `PlacesMap`: salvos → link → função → Nominatim (com o nome real do lugar, se a função trouxer). O cache
+  de coordenadas agora inclui o link (editar o link move o pino).
+- Decisão: coordenadas só das URLs. Testado ao vivo: o HTML do Google traz a região do IP de quem pede
+  (veio um ponto perto desta máquina, não o Marco Zero), então ler o HTML poria o pino errado.
+- Compartilhar: "🏛️ Passeio de viagem" e "🏨 Hospedagem de viagem" na triagem, com 2º passo para escolher
+  a viagem (ordem alfabética). Abre a viagem na categoria com o formulário preenchido (nome + link).
+  `routeShare(section, target)` agora recebe um objeto (`{ tab }` / `{ travelKey, cat }`).
+- Viagem: "← Voltar" sozinho à esquerda, "✏️ Editar" e "🗑️ Remover" à direita; "🗺️ Mapa da viagem" logo
+  abaixo das abas. Os 4 painéis usam o `CollapsibleAdd` (fecha ao salvar e ao trocar de aba). Os seletores
+  do mapa só aparecem com o mapa aberto. Pinos com emoji + cor: 🏨 azul, 🏛️ roxo, 🍽️ verde/laranja.
+- Vínculo Restaurante ↔ Viagem só pela aba Restaurantes: chips de viagens no cadastro e no Editar, num
+  `update()` multi-path na raiz. Excluir o restaurante apaga os vínculos. Removidos da Culinária "Ir para aba
+  Restaurantes →", "vincular existente" e o ✕ dos vinculados. Removidos `TravelActions.jsx` (e o teste),
+  `pendingTravelRestaurant`, `reopenTravelKey` e o banner.
+- Viagens em ordem alfabética (`sortedCategories`, pt-BR, ignora acento e caixa).
+- Restaurantes: lista de 1 coluna, uma linha por restaurante: nome na cor do status (verde/laranja, as
+  mesmas do mapa, com o status em `sr-only`/title), tags e "Caio ★ 4,5 · Clarice ★ 5,0". Sem selo, emoji,
+  foto nem observação na linha. "📝 Nota" = status/estrelas/observação; "✏️ Editar" = nome, link,
+  categorias, viagens, foto. "Nova categoria" fica abaixo da barra em todas as barras (`categories.css`).
+- Painéis de viagem, `TravelItemEditor` e `Dicas`: `friendlyDbError` e bloqueio de duplo clique ao salvar.
+- Testes novos: `maps.test.js`, `api/resolveMaps.test.js`, `TravelSection.test.jsx`, `TravelMap.test.jsx`,
+  casos em `catHelpers`, `PlacesMap`, `ShareTriage`, `AppContext`. `RestaurantSection.test.jsx` foi reescrito
+  para o novo fluxo (os testes do vínculo pendente saíram junto com a feature).
+- Validado: `npm test` 254/254, `npm run lint` 0 erros (os mesmos 2 warnings), `npm run build` ok.
+- Não validado: a função na Vercel com um `share.google` real (não tenho um link real; o redirect de
+  `share.google` para um ID falso foi conferido com curl, e o resolvedor ao vivo com URLs do Google Maps).
+  O visual (linha do restaurante, topo da viagem, pinos com emoji) num celular de verdade.
+
 ## 2026-11-28 | Receber links pelo "Compartilhar" do celular
 
 - `manifest.json`: `share_target` com GET em `/` (`share_title`/`share_text`/`share_url`). Novo

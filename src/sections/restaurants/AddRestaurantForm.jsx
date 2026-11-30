@@ -1,19 +1,18 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { ref, push } from 'firebase/database';
+import { ref, push, update } from 'firebase/database';
 import { db } from '../../firebase/firebase';
 import { useApp } from '../../context/AppContext';
 import { useToast } from '../../context/ToastContext';
 import { StarSelector } from '../../components/StarSelector';
 import ImageDropzone from '../../components/ImageDropzone';
 import { PERSON_LABELS, personFromEmail, friendlyDbError } from '../../utils/utils';
-import { linkRestaurantToActiveTravel } from '../travels/TravelActions';
 import { sortedCategories } from '../../utils/categories';
+import { coordsForSave } from '../../utils/maps';
+import { restaurantLinkUpdates } from '../travels/catHelpers';
+import TravelLinkPicker from './TravelLinkPicker';
 
-export default function AddRestaurantForm({ tagsData, onAdded, onShareReceived }) {
-  const {
-    user, pendingTravelRestaurant, setPendingTravelRestaurant, setActiveSection, setReopenTravelKey,
-    shareRequest, consumeShareRequest,
-  } = useApp();
+export default function AddRestaurantForm({ tagsData, travels, onAdded, onShareReceived }) {
+  const { user, travelsData, shareRequest, consumeShareRequest } = useApp();
   const showToast = useToast();
   const person = personFromEmail(user?.email);
 
@@ -25,6 +24,7 @@ export default function AddRestaurantForm({ tagsData, onAdded, onShareReceived }
   const [note, setNote] = useState('');
   const [photo, setPhoto] = useState('');
   const [selectedTags, setSelectedTags] = useState([]);
+  const [selectedTravels, setSelectedTravels] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const categories = useMemo(() => sortedCategories(tagsData), [tagsData]);
@@ -45,6 +45,10 @@ export default function AddRestaurantForm({ tagsData, onAdded, onShareReceived }
     setSelectedTags((prev) => (prev.includes(k) ? prev.filter((t) => t !== k) : [...prev, k]));
   }
 
+  function toggleTravel(k) {
+    setSelectedTravels((prev) => (prev.includes(k) ? prev.filter((t) => t !== k) : [...prev, k]));
+  }
+
   async function handleAdd() {
     if (loading) return;
     setError('');
@@ -52,9 +56,14 @@ export default function AddRestaurantForm({ tagsData, onAdded, onShareReceived }
     if (!n) { setError('Informe o nome do restaurante.'); return; }
     setLoading(true);
     try {
-      const newRef = await push(ref(db, 'restaurants'), {
+      const cleanLink = link.trim();
+      // Link curto do celular (share.google...) é resolvido agora e as coordenadas vão junto:
+      // o mapa não precisa adivinhar o lugar pelo nome depois.
+      const { lat, lng } = await coordsForSave(cleanLink);
+      const restKey = push(ref(db, 'restaurants')).key;
+      const data = {
         name: n,
-        link: link.trim() || '',
+        link: cleanLink,
         visited,
         starsCaio: visited ? starsCaio : 0,
         starsClarice: visited ? starsClarice : 0,
@@ -62,10 +71,13 @@ export default function AddRestaurantForm({ tagsData, onAdded, onShareReceived }
         photo: photo || '',
         tags: selectedTags,
         addedAt: Date.now(),
+      };
+      if (lat !== null) Object.assign(data, { lat, lng });
+      // Restaurante + vínculos com viagens num único update atômico: ou salva tudo, ou nada.
+      await update(ref(db), {
+        [`restaurants/${restKey}`]: data,
+        ...restaurantLinkUpdates(travelsData, restKey, selectedTravels, () => push(ref(db, 'travels')).key, Date.now()),
       });
-      if (pendingTravelRestaurant && newRef.key) {
-        await linkRestaurantToActiveTravel(newRef.key, pendingTravelRestaurant, setPendingTravelRestaurant, setActiveSection, showToast, setReopenTravelKey);
-      }
       setName('');
       setLink('');
       setVisited(false);
@@ -74,8 +86,9 @@ export default function AddRestaurantForm({ tagsData, onAdded, onShareReceived }
       setNote('');
       setPhoto('');
       setSelectedTags([]);
+      setSelectedTravels([]);
       onAdded?.();
-      if (!pendingTravelRestaurant) showToast('Restaurante adicionado! 🍽️');
+      showToast(selectedTravels.length ? 'Restaurante adicionado e vinculado! ✈️' : 'Restaurante adicionado! 🍽️');
     } catch (err) {
       setError(friendlyDbError(err, 'Erro ao salvar.'));
     }
@@ -102,7 +115,7 @@ export default function AddRestaurantForm({ tagsData, onAdded, onShareReceived }
         <span className="form-label">Categorias</span>
         <div className="editor-tags-wrap">
           {categories.length === 0 ? (
-            <span className="form-hint">Sem categorias ainda. Crie uma na barra de filtros abaixo.</span>
+            <span className="form-hint">Sem categorias ainda. Crie uma em “Nova categoria”, abaixo.</span>
           ) : (
             categories.map((c) => (
               <button
@@ -117,6 +130,11 @@ export default function AddRestaurantForm({ tagsData, onAdded, onShareReceived }
             ))
           )}
         </div>
+      </div>
+
+      <div className="form-field">
+        <span className="form-label">Viagens</span>
+        <TravelLinkPicker travels={travels} selected={selectedTravels} onToggle={toggleTravel} />
       </div>
 
       <div className="form-field">

@@ -18,9 +18,11 @@ tests/
   unit/                 funções puras e hooks
     utils/              utils, categories, escapeHtml
     hooks/              navstack, useCategoryFilter
-    sections/           giftCategoryOps, fetchOG, catHelpers, TravelActions
+    sections/           giftCategoryOps, fetchOG, catHelpers
+    api/                resolve-maps (função da Vercel, com fetch injetado)
   components/           componentes/contexto renderizados (AppContext, NewCategoryControl, RecipeForm,
-                        CollapsibleAdd, GiftSection, RestaurantSection, PlacesMap)
+                        CollapsibleAdd, GiftSection, RestaurantSection, PlacesMap, ShareTriage,
+                        TravelSection, TravelMap)
 ```
 
 Nome: `<Modulo>.test.js` (ou `.jsx` se usar JSX). Descrições em português.
@@ -36,7 +38,10 @@ Nome: `<Modulo>.test.js` (ou `.jsx` se usar JSX). Descrições em português.
   vi.mocked(ref).mockImplementation((_db, path) => ({ path }));      // permite asserir o path
   ```
   O caminho do `vi.mock` é relativo ao arquivo de teste.
-- `fetch` externo (allorigins, Nominatim): `vi.stubGlobal('fetch', vi.fn()...)` + `vi.unstubAllGlobals()`.
+- `fetch` externo (allorigins, Nominatim, `/api/resolve-maps`): `vi.stubGlobal('fetch', vi.fn()...)` +
+  `vi.unstubAllGlobals()`. Em `utils/maps.js` e `api/resolve-maps.js` o `fetch` também é parâmetro.
+- Mockar `useApp` mantendo `TRAVEL_CATS` real: `vi.mock(path, async (importOriginal) => ({ ...(await
+  importOriginal()), useApp: vi.fn() }))` (ver `RestaurantSection.test.jsx`).
 - Componentes que usam `useApp()`: ou renderizar o `AppProvider` real com `firebase/auth` e
   `firebase/database` mockados (ver `AppContext.test.jsx`), ou mockar `useApp` (ver `RecipeForm.test.jsx`).
   Componentes que usam `useToast()` precisam do `<ToastProvider>` real.
@@ -56,8 +61,9 @@ e aí troque `it.fails` por `it`. Cada caso referencia a entrada em `docs/log.md
 
 ## Fora da cobertura atual
 
-`ImageDropzone`, `GiftCategoryPicker` (`<dialog>`), formulários de viagem e o Service Worker não têm
-testes automatizados. `PlacesMap` é testado com o Leaflet substituído por um stub (`vi.mock('leaflet')`):
+`ImageDropzone`, `GiftCategoryPicker` (`<dialog>`), `DestEditor`/`TravelItemEditor` e o Service Worker
+não têm testes automatizados. A função `/api/resolve-maps` é testada com respostas falsas; o redirect
+real de um `share.google` não foi verificado (sem link real). `PlacesMap` é testado com o Leaflet substituído por um stub (`vi.mock('leaflet')`):
 cobre legenda/contagem e o HTML do pino, não a renderização real do mapa. Layout/CSS (grades, colunas)
 não é verificável no jsdom. As Database Rules não são testadas
 (exigiria o Firebase Emulator).

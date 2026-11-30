@@ -41,12 +41,22 @@ Realtime Database Rules**. O que roda no client é só UX.
 |---|---|---|
 | api.allorigins.win | URL do presente | `sections/gifts/fetchOG.js` |
 | nominatim.openstreetmap.org | nome do lugar + cidade | `components/PlacesMap.jsx` |
+| Google (via `/api/resolve-maps` na Vercel) | link curto do Maps | `api/resolve-maps.js`, `utils/maps.js` |
 | tile.openstreetmap.org | região do mapa visualizada | `components/PlacesMap.jsx` |
 | Google Fonts | IP/UA | `index.html` |
 
 O conteúdo vindo do allorigins é tratado como não confiável: é parseado com `DOMParser`, sem executar,
 e só `title`/`og:image` são extraídos. A `og:image` é resolvida contra a URL da página e só é aceita
 se for `http(s)`.
+
+## Função `/api/resolve-maps` (SSRF)
+
+Endpoint público (sem auth: só devolve coordenadas de lugares públicos). Para não virar proxy aberto:
+só `https`, sem porta, em hosts do Google (`share.google`, `maps.app.goo.gl`, `goo.gl`, `g.co`,
+`*.google.<tld>`) **em todos os saltos**; no máximo 6 redirects, 5 s por salto, entrada ≤ 2000 chars;
+o corpo das respostas nunca é lido e a saída é só `{ lat, lng }` ou `{ query }` (≤ 200 chars).
+Coordenadas só vêm das URLs dos redirects: o HTML do Google traz a região do IP de quem pede.
+O client valida a faixa de lat/lng antes de gravar. Sem rate limit (TODO se houver abuso).
 
 ## Service Worker
 

@@ -229,11 +229,24 @@ describe('AppContext — links compartilhados', () => {
     expect(JSON.parse(sessionStorage.getItem('pendingShare'))).toEqual({ url: 'https://a.com/', title: 'A' });
     act(() => ctx.routeShare('restaurants'));
     expect(ctx.activeSection).toBe('restaurants');
-    expect(ctx.shareRequest).toEqual({ url: 'https://a.com/', title: 'A', section: 'restaurants', tab: undefined });
+    expect(ctx.shareRequest).toEqual({ url: 'https://a.com/', title: 'A', section: 'restaurants' });
     expect(ctx.sharedItem).toBeNull();
     expect(sessionStorage.getItem('pendingShare')).toBeNull();
     act(() => ctx.consumeShareRequest());
     expect(ctx.shareRequest).toBeNull();
+  });
+
+  it('routeShare leva o destino junto (aba do presente, viagem e categoria)', () => {
+    mount();
+    act(() => ctx.openShare({ url: 'https://share.google/x', title: 'Hotel' }));
+    act(() => ctx.routeShare('travels', { travelKey: 'v1', cat: 'hospedagem' }));
+    expect(ctx.activeSection).toBe('travels');
+    expect(ctx.shareRequest).toEqual({
+      url: 'https://share.google/x', title: 'Hotel', section: 'travels', travelKey: 'v1', cat: 'hospedagem',
+    });
+    act(() => ctx.openShare({ url: 'https://a.com/', title: '' }));
+    act(() => ctx.routeShare('gifts', { tab: 'hers' }));
+    expect(ctx.shareRequest).toMatchObject({ section: 'gifts', tab: 'hers' });
   });
 
   it('routeShare sem link pendente não faz nada', () => {

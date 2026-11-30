@@ -1,16 +1,17 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import CollapsibleAdd from '../../components/CollapsibleAdd';
 import AddRestaurantForm from './AddRestaurantForm';
 import TagFilters from './TagFilters';
 import RestaurantCard from './RestaurantCard';
+import { sortedCategories } from '../../utils/categories';
 
 // Leaflet é uma lib pesada (~150KB) usada só quando o mapa é aberto — carregar sob demanda
 // evita que todo mundo pague esse custo no bundle inicial, mesmo quem nunca abre o mapa.
 const PlacesMap = lazy(() => import('../../components/PlacesMap'));
 
 export default function RestaurantsSection() {
-  const { restaurantsData, tagsData, pendingTravelRestaurant, setPendingTravelRestaurant, travelsData, setActiveSection, activeSection } = useApp();
+  const { restaurantsData, tagsData, travelsData, activeSection } = useApp();
   const [search, setSearch] = useState('');
   const [tagFilter, setTagFilter] = useState(null);
   const [mapVisible, setMapVisible] = useState(false);
@@ -20,11 +21,8 @@ export default function RestaurantsSection() {
   const [mapEverOpened, setMapEverOpened] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const openForm = useCallback(() => setFormOpen(true), []);
-
-  // Vindo de uma viagem ("adicionar restaurante"), o formulário já abre: é o próximo passo do fluxo.
-  useEffect(() => {
-    if (pendingTravelRestaurant) setFormOpen(true);
-  }, [pendingTravelRestaurant]);
+  // Viagens em ordem alfabética para os chips de vínculo (mesmo formato `{ id, name }` das categorias).
+  const travels = useMemo(() => sortedCategories(travelsData), [travelsData]);
 
   const entries = useMemo(() => {
     let list = Object.entries(restaurantsData).sort((a, b) =>
@@ -42,24 +40,10 @@ export default function RestaurantsSection() {
     return list;
   }, [restaurantsData, tagFilter]);
 
-  const destName = pendingTravelRestaurant ? travelsData[pendingTravelRestaurant.travelKey]?.name : null;
-
   return (
     <div>
-      {pendingTravelRestaurant && (
-        <div className="travel-link-banner" style={{ display: 'flex' }}>
-          <p>✈️ Cadastrando restaurante para <strong>{destName || 'viagem'}</strong></p>
-          <button
-            type="button"
-            onClick={() => { setPendingTravelRestaurant(null); setActiveSection('travels'); }}
-          >
-            Cancelar
-          </button>
-        </div>
-      )}
-
       <CollapsibleAdd open={formOpen} onToggle={() => setFormOpen((v) => !v)} label="Adicionar restaurante">
-        <AddRestaurantForm tagsData={tagsData} onAdded={() => setFormOpen(false)} onShareReceived={openForm} />
+        <AddRestaurantForm tagsData={tagsData} travels={travels} onAdded={() => setFormOpen(false)} onShareReceived={openForm} />
       </CollapsibleAdd>
 
       <div className="rest-toolbar">
@@ -93,7 +77,7 @@ export default function RestaurantsSection() {
             <span>{search || tagFilter ? 'Tente outra busca ou categoria' : 'Toque em “Adicionar restaurante” para começar!'}</span>
           </div>
         ) : (
-          entries.map(([key, r]) => <RestaurantCard key={key} restKey={key} rest={r} tagsData={tagsData} />)
+          entries.map(([key, r]) => <RestaurantCard key={key} restKey={key} rest={r} tagsData={tagsData} travels={travels} />)
         )}
       </div>
     </div>

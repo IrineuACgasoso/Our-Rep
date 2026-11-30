@@ -49,9 +49,9 @@ export default function TravelItemCard({ dest, travelKey, catKey, itemKey, item 
         </div>
       );
     }
+    // Sem botões: o vínculo só é criado/desfeito no cadastro/edição da aba Restaurantes.
     return (
       <div className="travel-item-card rest-linked">
-        {actions(false)}
         <div className="travel-rest-inner">
           <div className="travel-item-title">{r.name}</div>
           <span className="travel-item-badge">{r.visited ? '✓ Já fomos' : 'Quero ir'}</span>
@@ -62,7 +62,7 @@ export default function TravelItemCard({ dest, travelKey, catKey, itemKey, item 
           {r.link && (
             <button type="button" className="rest-action-btn" style={{ marginTop: 8 }} onClick={() => window.open(safeExternalUrl(r.link), '_blank', 'noopener,noreferrer')}>📍 Abrir no Maps</button>
           )}
-          <p className="travel-item-sub" style={{ marginTop: 8 }}>Edite na aba Restaurantes</p>
+          <p className="travel-item-sub" style={{ marginTop: 8 }}>Edite ou desvincule na aba Restaurantes</p>
         </div>
       </div>
     );

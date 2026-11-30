@@ -2,9 +2,19 @@
 
 Formato: **decisão**: contexto/motivo. Mais recentes no topo.
 
+- **Função serverless `api/resolve-maps.js` para links curtos do Maps** (2026-11-30): o Maps do celular
+  compartilha `share.google/…`/`maps.app.goo.gl/…` sem coordenadas, e só seguindo o redirect dá para
+  chegar nelas. O navegador não consegue (CORS), e o proxy allorigins é instável (estava fora do ar).
+  As coordenadas são gravadas no item ao salvar, então a função é chamada uma vez por item. Só confia
+  em coordenadas das URLs, nunca do HTML (que traz a região do IP de quem pede).
+- **Vínculo Restaurante ↔ Viagem só pela aba Restaurantes** (2026-11-30): um único lugar cria e desfaz
+  o vínculo (chips no cadastro/edição), num `update()` atômico. Substituiu o fluxo "Ir para aba
+  Restaurantes →" + "vincular existente" da Culinária (`pendingTravelRestaurant`/`reopenTravelKey`).
+
 - **Formulários de cadastro recolhíveis, mas montados (`hidden`)** (2026-11-28): a tela fica limpa
   e fechar sem querer não perde o rascunho. Abrem sozinhos quando há um gatilho (colar imagem em
-  Presentes, vínculo pendente com viagem em Restaurantes) e fecham após salvar com sucesso.
+  Presentes, link compartilhado) e fecham após salvar com sucesso. Vale também para os 4 painéis
+  de uma viagem.
 
 - **Vitest com config separada (`vitest.config.js`)** (2026-11-26): é o padrão do ecossistema Vite,
   reaproveita o plugin React e não mistura opções de teste com o build de produção.

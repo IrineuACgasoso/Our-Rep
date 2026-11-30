@@ -25,9 +25,10 @@
 .rest-map-legend-item.muted { color:var(--text-muted); }
 .rest-map-dot { width:9px; height:9px; border-radius:50%; border:1.5px solid #fff; }
 .rest-map-spinner { width:11px; height:11px; border-width:2px; }
-/* Pino em gota; a cor vem de PIN_KINDS em PlacesMap.jsx (variável --pin). */
-.map-pin { width:22px; height:22px; border-radius:50% 50% 50% 0; background:var(--pin); transform:rotate(-45deg); border:2px solid #fff; box-shadow:0 3px 10px rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; }
-.map-pin::after { content:''; width:7px; height:7px; border-radius:50%; background:#fff; }
+/* Pino em gota; cor e emoji vêm de PIN_KINDS em PlacesMap.jsx (variável --pin). O emoji gira de
+   volta os 45° da gota para ficar em pé. */
+.map-pin { width:30px; height:30px; border-radius:50% 50% 50% 0; background:var(--pin); transform:rotate(-45deg); border:2px solid #fff; box-shadow:0 3px 10px rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; }
+.map-pin span { transform:rotate(45deg); font-size:14px; line-height:1; }
 .leaflet-popup-content-wrapper { background:#1e1e1e !important; border:1px solid var(--border2); color:var(--text) !important; box-shadow:0 4px 20px rgba(0,0,0,.5); border-radius:12px; }
 .leaflet-popup-tip { background:#1e1e1e !important; }
 .leaflet-popup-close-button { color:var(--text-muted) !important; }
@@ -45,25 +46,29 @@
 .new-tag-confirm { padding:5px 14px; border-radius:50px; border:none; background:var(--acc); color:#fff; font-family:'Nunito',sans-serif; font-size:12px; font-weight:700; cursor:pointer; }
 .new-tag-cancel { padding:5px 10px; border-radius:50px; border:1px solid var(--border2); background:transparent; color:var(--text-muted); font-family:'Nunito',sans-serif; font-size:12px; cursor:pointer; }
 
-.rest-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:.5rem 1.5rem 1.5rem; align-items:stretch; }
-.rest-card { background:var(--card); border-radius:16px; border:1px solid var(--border2); padding:14px 16px; transition:transform .2s,box-shadow .2s; position:relative; animation:fadeUp .35s ease both; display:flex; flex-direction:column; min-width:0; }
-.rest-card.editing { grid-column:1/-1; }
-.rest-card.editing:hover { transform:none; }
-.rest-card:hover { transform:translateY(-2px); box-shadow:0 10px 30px rgba(0,0,0,.55); }
-.rest-card-top { display:flex; align-items:flex-start; gap:12px; }
-.rest-icon { font-size:32px; flex-shrink:0; margin-top:2px; }
-.rest-photo { width:44px; height:44px; border-radius:12px; object-fit:cover; flex-shrink:0; margin-top:2px; background:var(--bg); border:1px solid var(--border2); }
-.rest-photo-placeholder { display:flex; align-items:center; justify-content:center; font-size:20px; background:var(--acc-pale); }
-.rest-body { flex:1; min-width:0; }
-.rest-name-btn { font-family:'Playfair Display',serif; font-size:16px; font-weight:600; color:var(--text); background:none; border:none; cursor:pointer; padding:0; text-align:left; transition:color .2s; display:inline; overflow-wrap:anywhere; }
-.rest-name-btn:hover { color:var(--acc-dark); }
-.rest-name-btn .map-icon { font-size:13px; opacity:.6; }
+/* Lista compacta: uma linha por restaurante. A cor do nome (e da borda) é o status, com as
+   mesmas cores dos pinos do mapa: verde = já fomos, laranja = queremos ir. */
+.rest-list { display:flex; flex-direction:column; gap:6px; padding:.5rem 1.5rem 1.5rem; }
+.rest-card { --status:#f0a830; background:var(--card); border-radius:12px; border:1px solid var(--border2); border-left:3px solid var(--status); padding:7px 6px 7px 12px; animation:fadeUp .35s ease both; min-width:0; }
+.rest-card.is-visited { --status:#4caf82; }
+.rest-row { display:flex; align-items:center; gap:8px; }
+.rest-row-main { flex:1; min-width:0; }
+.rest-name-btn { font-family:'Playfair Display',serif; font-size:15px; font-weight:600; color:var(--status); background:none; border:none; cursor:pointer; padding:0; text-align:left; overflow-wrap:anywhere; }
+.rest-name-btn:hover { text-decoration:underline; text-underline-offset:3px; }
 .rest-name-btn.no-link { cursor:default; }
-.rest-name-btn.no-link:hover { color:var(--text); }
-.rest-meta { display:flex; align-items:center; gap:8px; margin-top:5px; flex-wrap:wrap; }
-.rest-badge { font-size:11px; font-weight:700; padding:3px 10px; border-radius:50px; }
-.rest-badge.visited { background:#0e2e1e; color:#6ecf9e; }
-.rest-badge.unvisited { background:var(--acc-pale); color:var(--acc-dark); }
+.rest-name-btn.no-link:hover { text-decoration:none; }
+.rest-row-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin-top:3px; }
+.rest-card-tag { padding:1px 8px; border-radius:50px; background:var(--acc-pale); color:var(--acc-dark); font-size:10px; font-weight:700; }
+.rest-score { font-size:11px; font-weight:600; color:var(--text-muted); white-space:nowrap; }
+.rest-score b { color:#f0a830; }
+.rest-actions { display:flex; gap:2px; flex-shrink:0; }
+.rest-icon-btn { width:32px; height:32px; border-radius:50%; border:none; background:transparent; font-size:14px; cursor:pointer; opacity:.65; transition:all .2s; }
+.rest-icon-btn:hover, .rest-icon-btn[aria-pressed="true"] { opacity:1; background:var(--acc-pale); }
+.rest-icon-btn.danger:hover { background:#2a1510; }
+.rest-icon-btn:focus-visible { outline:2px solid var(--acc); outline-offset:1px; opacity:1; }
+/* Usado também nos itens de viagem (TravelItemCard). */
+.rest-action-btn { background:none; border:1px solid var(--border2); color:var(--text-muted); font-family:'Nunito',sans-serif; font-size:11px; font-weight:600; padding:4px 10px; border-radius:50px; cursor:pointer; transition:all .2s; white-space:nowrap; }
+.rest-action-btn:hover { background:var(--acc-pale); border-color:var(--acc); color:var(--acc-dark); }
 .rest-stars { font-size:15px; display:inline-flex; align-items:center; gap:1px; }
 .rest-stars .s-full { color:#f0a830; }
 .rest-stars .s-half { position:relative; display:inline-block; color:var(--border2); }
@@ -72,14 +77,6 @@
 .rest-dual-stars { display:flex; flex-direction:column; gap:2px; margin-top:5px; }
 .rest-dual-stars-row { display:flex; align-items:center; gap:6px; }
 .rest-dual-stars-label { font-size:10px; font-weight:700; color:var(--text-muted); min-width:44px; text-transform:uppercase; letter-spacing:.02em; }
-.rest-card-tags { display:flex; gap:5px; flex-wrap:wrap; margin-top:6px; }
-.rest-card-tag { padding:2px 9px; border-radius:50px; background:var(--acc-pale); color:var(--acc-dark); font-size:10px; font-weight:700; }
-.rest-note { font-size:12px; color:var(--text-muted); margin-top:6px; line-height:1.55; font-style:italic; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
-.rest-card.editing .rest-note { display:block; }
-.rest-actions { display:flex; gap:5px; justify-content:flex-end; flex-wrap:wrap; margin-top:auto; padding-top:10px; }
-.rest-action-btn { background:none; border:1px solid var(--border2); color:var(--text-muted); font-family:'Nunito',sans-serif; font-size:11px; font-weight:600; padding:4px 10px; border-radius:50px; cursor:pointer; transition:all .2s; white-space:nowrap; }
-.rest-action-btn:hover { background:var(--acc-pale); border-color:var(--acc); color:var(--acc-dark); }
-.rest-action-btn.danger:hover { background:#2a1510; border-color:#d05040; color:#f09080; }
 
 .half-star-row { display:flex; gap:0; align-items:center; }
 .half-star-row label { font-size:11px; color:var(--text-muted); margin-right:8px; }
@@ -87,10 +84,14 @@
 .hstar-wrap .hstar-bg { color:var(--border2); }
 .hstar-wrap .hstar-fill { position:absolute; left:0; top:0; overflow:hidden; color:#f0a830; white-space:nowrap; transition:width .1s; }
 
-.rest-editor { margin-top:10px; padding:12px 14px; background:var(--bg); border-radius:12px; border:1px solid var(--border2); }
+.rest-editor { margin:8px 6px 4px 0; padding:12px 14px; background:var(--bg); border-radius:12px; border:1px solid var(--border2); }
 .rest-editor-title { font-size:12px; font-weight:700; color:var(--acc-deep); margin-bottom:10px; }
 .rest-editor .editor-row { display:flex; gap:8px; margin-bottom:8px; }
 .rest-editor .editor-row .field-inp { font-size:12px; padding:8px 12px; }
+.rest-editor-label { font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; margin:10px 0 6px; }
+.rest-editor-rating { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+.rest-editor-rating .half-star-row { flex-wrap:wrap; }
+.rest-editor-rating .field-inp { width:100%; flex:none; background:var(--card); }
 .editor-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:8px; }
 .editor-save { padding:6px 18px; border-radius:10px; border:none; background:var(--acc); color:#fff; font-family:'Nunito',sans-serif; font-size:12px; font-weight:700; cursor:pointer; transition:filter .2s; }
 .editor-save:hover { filter:brightness(1.15); }
@@ -122,17 +123,12 @@
 .rest-form-footer { display:flex; justify-content:flex-end; margin-top:14px; }
 
 @media(max-width:600px){
-  .rest-list{gap:10px; padding:.5rem 1rem 1rem;}
-  .rest-card{padding:12px;}
-  .rest-card-top{gap:8px;}
-  .rest-photo{width:36px;height:36px;border-radius:10px;}
-  .rest-photo-placeholder{font-size:16px;}
+  .rest-list{padding:.5rem 1rem 1rem;}
   .rest-name-btn{font-size:14px;}
+  .rest-icon-btn{width:30px;height:30px;font-size:13px;}
   .rest-dual-stars-label{min-width:0;}
   .rest-dual-stars-row{flex-wrap:wrap;column-gap:4px;row-gap:0;}
   .rest-stars{font-size:13px;}
-  .rest-action-label{display:none;}
-  .rest-action-btn{padding:5px 9px;font-size:12px;}
   .rest-toolbar{padding:1rem 1rem .5rem;}
   .rest-map{margin:0 1rem .6rem;height:340px;}
   .rest-form-grid{grid-template-columns:1fr;}

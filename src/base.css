@@ -158,3 +158,7 @@ textarea.field-inp { resize:vertical; padding-top:10px; }
 .share-target { padding:12px 8px; border-radius:12px; border:1.5px solid var(--border2); background:var(--bg2); color:var(--text); font-family:'Nunito',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:border-color .15s, background .15s; }
 .share-target:hover, .share-target:focus-visible { border-color:var(--acc); background:var(--acc-pale); outline:none; }
 .share-footer { display:flex; justify-content:flex-end; margin-top:12px; }
+/* Texto só para leitor de tela (ex.: status do restaurante, que na tela é só a cor). */
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.share-empty { font-size:13px; color:var(--text-muted); text-align:center; padding:1rem 0; }
+.share-travels { grid-template-columns:1fr; max-height:50vh; overflow-y:auto; }

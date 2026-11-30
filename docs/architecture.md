@@ -1,7 +1,8 @@
 # Arquitetura
 
-SPA React 19 sem servidor próprio. O client fala direto com o Firebase (Auth + Realtime DB);
-a segurança real fica nas Database Rules. Hospedagem estática na Vercel.
+SPA React 19. O client fala direto com o Firebase (Auth + Realtime DB); a segurança real fica nas
+Database Rules. Hospedagem estática na Vercel, com uma única função serverless (`api/resolve-maps.js`)
+que segue links curtos do Google Maps (o navegador não consegue, por CORS).
 
 ```mermaid
 flowchart LR
@@ -18,6 +19,7 @@ flowchart LR
   AppCtx -- "onValue (8 listeners)" --> RTDB[(Realtime DB)]
   Sections -- fetchOG --> AllOrigins[api.allorigins.win]
   Sections -- geocoding --> Nominatim[nominatim.openstreetmap.org]
+  Sections -- "link curto do Maps" --> Fn[/api/resolve-maps (Vercel)/] -- redirects --> Google[share.google / maps.app.goo.gl]
   Sections -- tiles --> OSM[tile.openstreetmap.org]
 ```
 
@@ -52,8 +54,21 @@ flowchart LR
   `sessionStorage` e limpa a query. Depois do login, `ShareTriage` pergunta o destino; `routeShare`
   troca de aba e cria `shareRequest`, que a seção alvo usa para preencher o formulário e consome.
   Os campos de link são substituídos; nomes só são preenchidos se estiverem vazios.
-- Restaurantes ↔ Viagens: `pendingTravelRestaurant` (viagem aguardando vínculo) e
-  `reopenTravelKey` (reabrir a viagem após vincular), ambos no `AppContext`.
+  Passeio/Hospedagem têm um 2º passo (escolher a viagem): `routeShare('travels', { travelKey, cat })`;
+  `TravelSection` abre a viagem, `TravelDetail` troca a categoria e abre o formulário, e o painel
+  (`useTravelShare`) preenche e consome.
+- Restaurantes ↔ Viagens: o vínculo é um item `type: 'restaurant'` na Culinária da viagem, criado e
+  apagado **só** no cadastro/edição do restaurante (chips de viagens), num `update()` multi-path na raiz
+  junto com o restaurante (`restaurantLinkUpdates` em `catHelpers.js`). Excluir o restaurante apaga os
+  vínculos. A Culinária da viagem só exibe os vinculados.
+
+## Localização no mapa
+
+Ao salvar um item com link do Maps, `coordsForSave` (`utils/maps.js`) grava `lat`/`lng`: lidos do
+próprio link (`@lat,lng`, `!3d…!4d…`, `q=`…) ou, se for link curto (share.google, maps.app.goo.gl),
+via `/api/resolve-maps`. No mapa (`PlacesMap`), a ordem é: `lat`/`lng` salvos → coordenadas no link →
+função (itens antigos) → Nominatim com o nome do lugar. No `npm run dev` a função não existe (cai no
+Nominatim); para testá-la localmente use `vercel dev`.
 
 ## Imagens
 

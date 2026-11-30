@@ -74,7 +74,7 @@ Nunca invente: verifique no código e, na dúvida, marque `TODO: confirmar`. Doc
    só para ficar verde. `it.fails` só para bug conhecido registrado no log.
 6. **Só entregar com tudo verde.** Se algo não puder ser validado, dizer explicitamente o quê e por quê.
 7. **Documentar:** entrada curta em `docs/log.md`; atualizar `docs/organization.md` se a estrutura mudou
-   e os outros docs afetados.
+   e os outros docs afetados. Item do `TODO.md` concluído sai de lá; pendência nova entra lá.
 8. **Encerrar:** resumo curto + sugestão de mensagem de commit (o usuário commita). Se estiver tudo
    verde e documentado, pedir `/clear` (seguro, já que o contexto está no log). Se não, dizer
    claramente que não é seguro limpar e por quê.
@@ -86,6 +86,7 @@ Sempre carregados:
 @docs/log.md
 
 Consultar quando necessário:
+- `TODO.md` (raiz): backlog de features, bugs e melhorias. Consultar antes de propor trabalho novo.
 - `docs/architecture.md`: fluxo de dados, auth, navegação e build (mudanças estruturais).
 - `docs/database.md`: paths e formatos do Realtime DB (qualquer leitura/escrita nova).
 - `docs/testing.md`: como escrever testes, mocks do Firebase e limitações do jsdom.

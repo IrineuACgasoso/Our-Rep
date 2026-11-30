@@ -4,13 +4,25 @@ import PlacesMap from '../../components/PlacesMap';
 import TagFilters from '../restaurants/TagFilters';
 import { getCatItems } from './catHelpers';
 
+// O emoji é o mesmo do pino no mapa (PIN_KINDS em PlacesMap), para ligar botão ↔ marcador.
 const SELECTORS = [
   { key: 'hospedagem', label: '🏨 Hospedagem' },
   { key: 'passeios', label: '🏛️ Passeios' },
   { key: 'restaurantes', label: '🍽️ Restaurantes' },
 ];
 
-/** Mapa de uma viagem: mostra só o que está cadastrado nela, com seletores combináveis. */
+/** Itens com nome de uma categoria, com o `type` garantido (itens antigos podem não ter). */
+function placesOf(dest, catKey, type) {
+  return Object.entries(getCatItems(dest, catKey))
+    .filter(([, it]) => it.name)
+    .map(([k, it]) => [k, it.type ? it : { ...it, type }]);
+}
+
+/**
+ * Mapa de uma viagem: mostra só o que está cadastrado nela, com seletores combináveis.
+ * Fica montado depois da primeira abertura (preserva o mapa), mas os seletores só aparecem
+ * com o mapa aberto.
+ */
 export default function TravelMap({ dest, visible }) {
   const { restaurantsData, tagsData } = useApp();
   const [selected, setSelected] = useState(['hospedagem']);
@@ -25,12 +37,8 @@ export default function TravelMap({ dest, visible }) {
 
   const entries = useMemo(() => {
     const result = [];
-    if (selected.includes('hospedagem')) {
-      result.push(...Object.entries(getCatItems(dest, 'hospedagem')).filter(([, it]) => it.name));
-    }
-    if (selected.includes('passeios')) {
-      result.push(...Object.entries(getCatItems(dest, 'passeios')).filter(([, it]) => it.name));
-    }
+    if (selected.includes('hospedagem')) result.push(...placesOf(dest, 'hospedagem', 'lodging'));
+    if (selected.includes('passeios')) result.push(...placesOf(dest, 'passeios', 'tour'));
     if (selected.includes('restaurantes')) {
       let list = Object.values(getCatItems(dest, 'culinaria'))
         .filter((it) => it.type === 'restaurant' && restaurantsData[it.restaurantKey])
@@ -42,21 +50,28 @@ export default function TravelMap({ dest, visible }) {
   }, [dest, selected, tagFilter, restaurantsData]);
 
   return (
-    <div className="travel-map-wrap">
-      <div className="travel-cat-tabs" style={{ padding: '0 1.5rem .75rem' }}>
-        {SELECTORS.map((s) => (
-          <button
-            key={s.key}
-            type="button"
-            className={`travel-cat-tab${selected.includes(s.key) ? ' active' : ''}`}
-            onClick={() => toggle(s.key)}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
-      {selected.includes('restaurantes') && (
-        <TagFilters tagsData={tagsData} activeTagFilter={tagFilter} onFilterChange={setTagFilter} />
+    <div className={`travel-map-wrap${visible ? ' open' : ''}`}>
+      {visible && (
+        <>
+          <div className="travel-cat-tabs travel-map-selectors" role="group" aria-label="O que mostrar no mapa">
+            {SELECTORS.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                className={`travel-cat-tab${selected.includes(s.key) ? ' active' : ''}`}
+                aria-pressed={selected.includes(s.key)}
+                onClick={() => toggle(s.key)}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+          {selected.includes('restaurantes') && (
+            <div className="travel-map-tags">
+              <TagFilters tagsData={tagsData} activeTagFilter={tagFilter} onFilterChange={setTagFilter} />
+            </div>
+          )}
+        </>
       )}
       <PlacesMap visible={visible} entries={entries} tagsData={tagsData} cityHint={dest?.name || 'Recife'} />
     </div>

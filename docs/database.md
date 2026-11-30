@@ -15,6 +15,7 @@ restaurants/<id>
   name   link (Maps, opcional)   visited: bool   photo: string
   starsCaio, starsClarice: 0–5 em passos de 0,5 (0 = sem nota; forçado a 0 se !visited)
   note: string ('' se !visited)  tags: [id em restTags]   addedAt
+  lat?, lng?: number  (posição do link do Maps, gravada ao salvar; ausente = o mapa calcula na hora)
 
 restTags/<id>                 categorias de restaurante (globais)
   name   createdAt
@@ -42,24 +43,32 @@ recipes/<id>
 | `attraction` | atracoes | name, image | legado: sem painel e não exibido |
 
 Sem `type`, o tipo vem da categoria (`TravelItemCard`/`effectiveType` em `TravelItemEditor`).
+Itens com `link` (`food`, `lodging`, `tour`) também podem ter `lat`/`lng` (gravados ao salvar, a partir
+do link; editar o link recalcula, e `null` apaga). Dados antigos sem `lat`/`lng` continuam funcionando.
+
+O item `restaurant` só é criado/apagado pela aba Restaurantes (cadastro/edição), num `update()`
+multi-path na raiz junto com `restaurants/<id>` (`restaurantLinkUpdates` em `catHelpers.js`).
 
 ## Chaves de categoria legadas
 
 `catKey` canônico = `TRAVEL_CATS[].key`. Dados antigos podem ter outra chave com o mesmo `label`.
 Para **ler/editar/remover**, use `getCatItems`/`resolveCatPath`/`itemDbPath` (`catHelpers.js`).
-Os painéis de adicionar e `linkRestaurantToActiveTravel` gravam na chave canônica fixa (ver risco no log).
+Os painéis de adicionar gravam na chave canônica fixa (ver risco no log). O vínculo de restaurante usa
+`itemDbPath`, então respeita a chave legada.
 Segundo os donos (2026-11-28), o banco real está em dia: sem destinos com chaves legadas. O fallback
 de leitura fica como proteção barata.
 
 ## Integridade referencial
 
-Não há cascata. Excluir um restaurante deixa `restaurantKey` órfão em viagens (UI mostra
-"Restaurante removido"). Ids de `tags`/`categoryId` inexistentes são ignorados na exibição.
+Excluir um restaurante pela aba Restaurantes apaga junto os itens `restaurant` dele nas viagens
+(mesmo `update()`). Órfãos antigos (ou criados por outro caminho) continuam aparecendo como
+"Restaurante removido", com ✕ para limpar. Ids de `tags`/`categoryId` inexistentes são ignorados.
 
 ## Escritas atômicas
 
-Atribuição de categoria a presentes usa um único `update()` multi-path em `gifts/<tab>`
-(`giftCategoryOps.js`), calculando o diff contra o estado de quando o modal abriu.
+- Atribuição de categoria a presentes: um único `update()` multi-path em `gifts/<tab>`
+  (`giftCategoryOps.js`), com o diff contra o estado de quando o modal abriu.
+- Restaurante + vínculos com viagens (criar, editar, excluir): um único `update()` na raiz.
 
 ## Regras
 

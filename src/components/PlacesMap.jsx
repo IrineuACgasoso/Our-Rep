@@ -2,14 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { escapeHtml } from '../utils/escapeHtml';
 import { safeExternalUrl } from '../utils/utils';
+import { coordsFromLink, isShortMapsLink, resolveShortLink, storedCoords } from '../utils/maps';
 
 const coordsCache = {};
 
-// Status do marcador. Itens de viagem (hospedagem, passeios) não têm `visited`: viram "place".
+// Tipo do marcador: cor + emoji (constantes, nunca dado do usuário, porque viram HTML do pino).
+// Restaurantes usam as cores de status (as mesmas dos nomes na lista); itens de viagem usam o `type`.
 const PIN_KINDS = {
-  visited: { color: '#4caf82', label: 'Já fomos' },
-  want: { color: '#f0a830', label: 'Queremos ir' },
-  place: { color: '#38b2d8', label: 'Lugares' },
+  visited: { color: '#4caf82', emoji: '🍽️', label: 'Já fomos' },
+  want: { color: '#f0a830', emoji: '🍽️', label: 'Queremos ir' },
+  lodging: { color: '#38b2d8', emoji: '🏨', label: 'Hospedagem' },
+  tour: { color: '#a77be0', emoji: '🏛️', label: 'Passeios' },
+  place: { color: '#38b2d8', emoji: '📍', label: 'Lugares' },
 };
 
 // Default estável: um `{}` literal no parâmetro seria um objeto novo a cada render, e o efeito dos
@@ -17,36 +21,44 @@ const PIN_KINDS = {
 const NO_TAGS = {};
 
 function pinKind(r) {
-  if (r.visited === undefined) return 'place';
-  return r.visited ? 'visited' : 'want';
+  if (r.visited !== undefined) return r.visited ? 'visited' : 'want';
+  if (r.type === 'lodging' || r.type === 'tour') return r.type;
+  return 'place';
 }
 
+async function searchNominatim(text) {
+  await new Promise((res) => setTimeout(res, 300));
+  const resp = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(text)}&format=json&limit=1`, {
+    headers: { 'User-Agent': 'NossaListinha/1.0', 'Accept-Language': 'pt-BR' },
+  });
+  const data = await resp.json();
+  return data?.[0] ? { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) } : null;
+}
+
+/**
+ * Ordem: coordenadas salvas no item → coordenadas no link → link curto resolvido pela função
+ * `/api/resolve-maps` → busca por nome no Nominatim (com o nome real do lugar, se o link trouxe).
+ */
 async function geocodePlace(key, r, cityHint) {
-  if (coordsCache[key]) return coordsCache[key];
-  if (r.link) {
-    const match = r.link.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
-    if (match) {
-      const coords = { lat: parseFloat(match[1]), lng: parseFloat(match[2]) };
-      coordsCache[key] = coords;
-      return coords;
+  // O link entra na chave: editar o link (ou as coordenadas) move o pino sem recarregar o app.
+  const cacheKey = `${key}|${r.link || ''}|${r.lat ?? ''},${r.lng ?? ''}`;
+  if (coordsCache[cacheKey]) return coordsCache[cacheKey];
+  let coords = storedCoords(r) || coordsFromLink(r.link);
+  let query = '';
+  if (!coords && isShortMapsLink(r.link)) {
+    const resolved = await resolveShortLink(r.link);
+    if (resolved?.lat !== undefined) coords = resolved;
+    else if (resolved?.query) query = resolved.query;
+  }
+  if (!coords) {
+    try {
+      coords = (query && await searchNominatim(query)) || await searchNominatim(`${r.name} ${cityHint}`);
+    } catch {
+      console.error('Erro ao buscar coordenadas para:', r.name);
     }
   }
-  try {
-    await new Promise((res) => setTimeout(res, 300));
-    const termoBusca = encodeURIComponent(`${r.name} ${cityHint}`);
-    const resp = await fetch(`https://nominatim.openstreetmap.org/search?q=${termoBusca}&format=json&limit=1`, {
-      headers: { 'User-Agent': 'NossaListinha/1.0', 'Accept-Language': 'pt-BR' },
-    });
-    const data = await resp.json();
-    if (data?.[0]) {
-      const coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
-      coordsCache[key] = coords;
-      return coords;
-    }
-  } catch {
-    console.error('Erro ao buscar coordenadas para:', r.name);
-  }
-  return null;
+  if (coords) coordsCache[cacheKey] = coords;
+  return coords;
 }
 
 /**
@@ -91,7 +103,7 @@ export default function PlacesMap({ visible, entries, tagsData = NO_TAGS, cityHi
     (async () => {
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
-      const counts = { visited: 0, want: 0, place: 0 };
+      const counts = Object.fromEntries(Object.keys(PIN_KINDS).map((k) => [k, 0]));
       let missing = 0;
       let done = 0;
       setStatus({ loading: true, done, total: entries.length, counts, missing });
@@ -109,14 +121,14 @@ export default function PlacesMap({ visible, entries, tagsData = NO_TAGS, cityHi
         const kind = pinKind(r);
         counts[kind] += 1;
         setStatus({ loading: true, done, total: entries.length, counts: { ...counts }, missing });
-        // `color` vem de PIN_KINDS (constante), nunca de dado do usuário.
-        const { color } = PIN_KINDS[kind];
+        // `color` e `emoji` vêm de PIN_KINDS (constantes), nunca de dado do usuário.
+        const { color, emoji } = PIN_KINDS[kind];
         const icon = L.divIcon({
           className: '',
-          html: `<div class="map-pin" style="--pin:${color}"></div>`,
-          iconSize: [22, 22],
-          iconAnchor: [11, 27],
-          popupAnchor: [0, -26],
+          html: `<div class="map-pin" style="--pin:${color}"><span>${emoji}</span></div>`,
+          iconSize: [30, 30],
+          iconAnchor: [15, 36],
+          popupAnchor: [0, -34],
         });
         // r.name e r.note passam por escapeHtml; tagNames também precisa, pois vem de nomes de
         // categoria cadastrados pelo usuário e é injetado como HTML cru no popup do Leaflet.
@@ -126,7 +138,7 @@ export default function PlacesMap({ visible, entries, tagsData = NO_TAGS, cityHi
         if (r.visited && r.starsClarice) starParts.push(`Clarice ⭐${r.starsClarice % 1 === 0 ? r.starsClarice + '.0' : r.starsClarice}`);
         const starsText = starParts.length ? ` · ${starParts.join(' · ')}` : '';
         const safeLink = safeExternalUrl(r.link);
-        const statusText = r.visited === undefined ? '' : (r.visited ? '✅ Já fomos' : '📍 Queremos ir');
+        const statusText = `${emoji} ${PIN_KINDS[kind].label}`;
         const popup = `<div style="font-family:'Nunito',sans-serif;min-width:150px;padding:2px">
           <div style="font-weight:700;font-size:14px;margin-bottom:4px;color:#e2dbd6">${escapeHtml(r.name)}</div>
           ${statusText ? `<div style="font-size:12px;color:${color};font-weight:600;margin-bottom:4px">${statusText}${starsText}</div>` : ''}
@@ -175,7 +187,7 @@ export default function PlacesMap({ visible, entries, tagsData = NO_TAGS, cityHi
               {legendKinds.map((k) => (
                 <span key={k} className="rest-map-legend-item">
                   <span className="rest-map-dot" style={{ background: PIN_KINDS[k].color }} />
-                  {PIN_KINDS[k].label} ({status.counts[k]})
+                  {PIN_KINDS[k].emoji} {PIN_KINDS[k].label} ({status.counts[k]})
                 </span>
               ))}
               {legendKinds.length === 0 && <span className="rest-map-legend-item">Nenhum lugar no mapa</span>}

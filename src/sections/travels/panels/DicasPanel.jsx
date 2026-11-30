@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { ref, push } from 'firebase/database';
 import { db } from '../../../firebase/firebase';
 import { useToast } from '../../../context/ToastContext';
+import { friendlyDbError } from '../../../utils/utils';
 
-export default function DicasPanel({ travelKey }) {
+export default function DicasPanel({ travelKey, onAdded }) {
   const showToast = useToast();
   const [text, setText] = useState('');
 
@@ -14,8 +15,9 @@ export default function DicasPanel({ travelKey }) {
       await push(ref(db, `travels/${travelKey}/cats/dicas/items`), { text: t, addedAt: Date.now() });
       setText('');
       showToast('Dica adicionada!');
-    } catch {
-      showToast('Erro ao salvar.');
+      onAdded?.();
+    } catch (err) {
+      showToast(friendlyDbError(err, 'Erro ao salvar.'));
     }
   }
 

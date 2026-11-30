@@ -34,6 +34,9 @@ Nos testes, valores fictícios vêm do `vitest.config.js`, e o módulo do Fireba
 - Configurar as mesmas `VITE_FIREBASE_*` em Settings → Environment Variables.
 - `vercel.json`: rewrite `/__/auth/*` → `https://present-list-98062.firebaseapp.com` (login por
   redirect no mesmo domínio) e header COOP. Se trocar de projeto Firebase, atualizar o rewrite.
+- `api/resolve-maps.js` vira função serverless automaticamente (pasta `api/` na raiz, Node, sem
+  variáveis de ambiente). Só existe no deploy: no `npm run dev` a chamada falha e o mapa cai na busca
+  por nome. Para testar local: `npx vercel dev`.
 - Depois de mudar a estratégia de cache do SW, incrementar `CACHE` em `public/sw.js`.
 - Não há CI configurado: rode `npm test && npm run lint && npm run build` localmente antes de publicar.
 

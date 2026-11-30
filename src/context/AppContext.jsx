@@ -215,14 +215,9 @@ export function AppProvider({ children }) {
     return () => unsubs.forEach((unsub) => unsub());
   }, [user, emailVerified]);
 
-  // ── Navegação entre seções + estado compartilhado entre Restaurantes/Viagens ──
+  // ── Navegação entre seções ──
+  // (O vínculo Restaurante ↔ Viagem é feito no cadastro/edição do restaurante, sem estado aqui.)
   const [activeSection, setActiveSection] = useState('gifts');
-  // Quando o usuário clica "cadastrar restaurante" a partir de uma viagem, guardamos
-  // qual viagem está pendente de vínculo, para a aba Restaurantes saber disso.
-  const [pendingTravelRestaurant, setPendingTravelRestaurant] = useState(null);
-  // Quando um restaurante vinculado a uma viagem é salvo, guardamos a chave da viagem aqui
-  // para a seção Viagens reabrir automaticamente o detalhe dela.
-  const [reopenTravelKey, setReopenTravelKey] = useState(null);
 
   // ── Links compartilhados (Web Share Target / "Colar link") ──
   // `sharedItem`: link aguardando a pessoa escolher o destino na triagem (sobrevive ao login).
@@ -239,10 +234,13 @@ export function AppProvider({ children }) {
     openShare(null);
   }
 
-  /** `section`: 'gifts' | 'restaurants' | 'recipes'; `tab` só em presentes ('mine' | 'hers'). */
-  function routeShare(section, tab) {
+  /**
+   * `section`: 'gifts' | 'restaurants' | 'recipes' | 'travels'. `target` completa o destino:
+   * presentes → `{ tab: 'mine' | 'hers' }`; viagens → `{ travelKey, cat: 'passeios' | 'hospedagem' }`.
+   */
+  function routeShare(section, target = {}) {
     if (!sharedItem) return;
-    setShareRequest({ ...sharedItem, section, tab });
+    setShareRequest({ ...sharedItem, ...target, section });
     setActiveSection(section);
     dismissShare();
   }
@@ -276,10 +274,6 @@ export function AppProvider({ children }) {
     // navegação
     activeSection,
     setActiveSection,
-    pendingTravelRestaurant,
-    setPendingTravelRestaurant,
-    reopenTravelKey,
-    setReopenTravelKey,
     // compartilhamento
     sharedItem,
     openShare,

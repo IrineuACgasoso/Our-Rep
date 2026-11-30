@@ -46,8 +46,31 @@ describe('ShareTriage', () => {
     fireEvent.click(screen.getByRole('button', { name: '🍽️ Restaurante' }));
     fireEvent.click(screen.getByRole('button', { name: '🍇 Receita' }));
     expect(app.routeShare.mock.calls).toEqual([
-      ['gifts', 'mine'], ['gifts', 'hers'], ['restaurants', undefined], ['recipes', undefined],
+      ['gifts', { tab: 'mine' }], ['gifts', { tab: 'hers' }], ['restaurants', undefined], ['recipes', undefined],
     ]);
+  });
+
+  it('passeio/hospedagem pedem a viagem (em ordem alfabética) e encaminham com viagem e categoria', () => {
+    app.sharedItem = { url: 'https://share.google/abc', title: 'Hotel Avenida' };
+    app.travelsData = { v2: { name: 'Lisboa' }, v1: { name: 'Évora' }, v3: { name: 'barcelona' } };
+    render(<ShareTriage />);
+    fireEvent.click(screen.getByRole('button', { name: '🏨 Hospedagem de viagem' }));
+    expect(screen.getByRole('dialog', { name: 'Em qual viagem salvar este hospedagem?' })).toBeTruthy();
+    expect(screen.getAllByRole('button').map((b) => b.textContent).slice(0, 3))
+      .toEqual(['✈️ barcelona', '✈️ Évora', '✈️ Lisboa']);
+    fireEvent.click(screen.getByRole('button', { name: '✈️ Lisboa' }));
+    expect(app.routeShare).toHaveBeenCalledWith('travels', { travelKey: 'v2', cat: 'hospedagem' });
+  });
+
+  it('no passo da viagem, "← Voltar" retorna às opções; sem viagens avisa', () => {
+    app.sharedItem = { url: 'https://share.google/abc', title: 'Museu' };
+    app.travelsData = {};
+    render(<ShareTriage />);
+    fireEvent.click(screen.getByRole('button', { name: '🏛️ Passeio de viagem' }));
+    expect(screen.getByText('Nenhuma viagem cadastrada ainda.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '← Voltar' }));
+    expect(screen.getByRole('dialog', { name: 'Onde salvar este link?' })).toBeTruthy();
+    expect(app.routeShare).not.toHaveBeenCalled();
   });
 
   it('Descartar, Esc (cancel) e clique no fundo descartam', () => {
